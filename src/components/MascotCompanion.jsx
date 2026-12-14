@@ -1,9 +1,9 @@
 import React from 'react';
-import { PhoneCall, Sparkles, Volume2, X } from 'lucide-react';
+import { PhoneCall, Volume2, X } from 'lucide-react';
 import mascotHead from '../assets/mascot-head.png';
 
 /**
- * 栗嘻嘻公仔大頭（漂浮伴隨＋漫畫雲朵對話框＋小愛心誇獎＋異常提醒）
+ * 栗嘻嘻公仔大頭（漂浮伴隨＋小巧置中漫畫雲朵對話框＋小愛心誇獎）
  */
 export default function MascotCompanion({
   popup,
@@ -22,27 +22,27 @@ export default function MascotCompanion({
           role="dialog"
           aria-label="栗嘻嘻語音與健康提醒"
         >
-          {/* 漫畫雲朵對話框 */}
+          {/* 小巧置中漫畫雲朵對話框 */}
           <div className="mascot-cloud-box">
             <svg
               className="mascot-cloud-svg"
-              viewBox="0 0 400 240"
+              viewBox="0 0 360 220"
               preserveAspectRatio="none"
               aria-hidden="true"
             >
-              {/* 漫畫風格陰影雲朵 */}
+              {/* 漫畫陰影層 */}
               <path
-                d="M 68 72 C 52 38, 108 16, 152 36 C 180 12, 258 14, 286 44 C 332 32, 378 66, 366 108 C 392 138, 372 192, 322 194 C 298 226, 224 230, 186 210 C 142 232, 74 218, 62 184 C 16 176, 12 118, 44 96 C 34 76, 48 64, 68 72 Z"
-                transform="translate(6, 6)"
+                d="M 76 28 C 110 8, 175 6, 205 26 C 242 6, 308 16, 322 50 C 350 66, 352 126, 326 154 C 340 184, 294 210, 248 194 C 214 216, 146 216, 114 194 C 68 208, 22 184, 34 148 C 10 120, 14 58, 40 46 C 42 30, 58 24, 76 28 Z"
+                transform="translate(5, 5)"
                 fill="var(--cloud-shadow, rgba(56, 30, 40, 0.16))"
               />
               {/* 白色雲朵主體與手繪黑框 */}
               <path
                 className="cloud-outline"
-                d="M 68 72 C 52 38, 108 16, 152 36 C 180 12, 258 14, 286 44 C 332 32, 378 66, 366 108 C 392 138, 372 192, 322 194 C 298 226, 224 230, 186 210 C 142 232, 74 218, 62 184 C 16 176, 12 118, 44 96 C 34 76, 48 64, 68 72 Z"
+                d="M 76 28 C 110 8, 175 6, 205 26 C 242 6, 308 16, 322 50 C 350 66, 352 126, 326 154 C 340 184, 294 210, 248 194 C 214 216, 146 216, 114 194 C 68 208, 22 184, 34 148 C 10 120, 14 58, 40 46 C 42 30, 58 24, 76 28 Z"
                 fill="var(--bg-surface)"
                 stroke="var(--cloud-stroke, #1c1917)"
-                strokeWidth="3.2"
+                strokeWidth="3"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 vectorEffect="non-scaling-stroke"
@@ -55,48 +55,37 @@ export default function MascotCompanion({
               onClick={onClosePopup}
               aria-label="關閉栗嘻嘻對話框"
             >
-              <X size={17} />
+              <X size={15} />
             </button>
 
             <div className="mascot-cloud-content">
-              <div className="mascot-name-tag">
-                <Sparkles size={14} />
-                栗嘻嘻說：
-              </div>
               <h3 className="mascot-popup-title">{popup.title}</h3>
-
               <p className="mascot-cloud-msg">{popup.message}</p>
 
               {popup.comparisons && popup.comparisons.length > 0 && (
-                <ul className="mascot-diff-list">
-                  {popup.comparisons.map((line, i) => (
-                    <li key={i}>{line}</li>
-                  ))}
-                </ul>
+                <div className="mascot-diff-chip">{popup.comparisons[0]}</div>
               )}
 
               <div className="mascot-popup-actions">
                 <button
                   type="button"
-                  className="btn btn-secondary"
-                  style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.84rem' }}
+                  className="btn btn-secondary mascot-mini-btn"
                   onClick={() =>
                     onSpeak(
                       `${popup.title}。${popup.message}${
-                        popup.comparisons?.length ? `比對結果：${popup.comparisons.join('；')}` : ''
+                        popup.comparisons?.length ? `。${popup.comparisons[0]}` : ''
                       }`
                     )
                   }
                 >
-                  <Volume2 size={15} />
-                  聽栗嘻嘻說
+                  <Volume2 size={14} />
+                  唸給我聽
                 </button>
 
                 {popup.severity === 'high' && (
                   <button
                     type="button"
-                    className="btn btn-sos"
-                    style={{ minHeight: '38px', padding: '0.35rem 0.8rem', fontSize: '0.84rem' }}
+                    className="btn btn-sos mascot-mini-btn"
                     onClick={onOpenEmergency}
                   >
                     <PhoneCall size={14} />
@@ -106,17 +95,16 @@ export default function MascotCompanion({
 
                 <button
                   type="button"
-                  className="btn btn-primary"
-                  style={{ minHeight: '38px', padding: '0.35rem 0.9rem', fontSize: '0.85rem' }}
+                  className="btn btn-primary mascot-mini-btn"
                   onClick={onClosePopup}
                 >
-                  {popup.showHearts ? '謝謝栗嘻嘻 ♥' : '我知道了'}
+                  {popup.showHearts ? '謝謝 ♥' : '好喔'}
                 </button>
               </div>
             </div>
           </div>
 
-          {/* 連向栗嘻嘻大頭的兩顆漫畫小圓泡泡 */}
+          {/* 連向栗嘻嘻大頭的兩顆漫畫小圓氣泡 */}
           <div className="cloud-trail" aria-hidden="true">
             <span className="cloud-dot cloud-dot-lg" />
             <span className="cloud-dot cloud-dot-sm" />

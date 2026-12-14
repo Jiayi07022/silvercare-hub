@@ -133,13 +133,13 @@ export function detectVitalAnomaly(newRecord, historyVitals = [], nickname = '�
 
   const advice =
     severity === 'high'
-      ? '建議先坐下來靜靜休息 10～15 分鐘、喝一點溫開水後再重新量一次，若有頭暈或胸悶請馬上點下方通知家屬！'
-      : '這次數值跟平常紀錄不太一樣，建議先休息一下、確認今天藥物有沒有按時吃，並多留意身體狀況喔。';
+      ? '先坐下休息 10 分鐘再重測，若不適請立即通知家屬！'
+      : '這次數值和平常不太一樣，先休息並多留意身體喔！';
 
   return {
     hasAnomaly: true,
     severity,
-    title: severity === 'high' ? '哎呀！這次數值比平常高出不少' : '小提醒：這次數值跟以往不太一樣',
+    title: severity === 'high' ? '哎呀！數值比平常高喔' : '小提醒：數值不太一樣',
     message: `${nickname}，${advice}`,
     comparisons,
   };

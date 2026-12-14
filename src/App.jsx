@@ -35,24 +35,24 @@ function getTimeGreetingData() {
   if (hour >= 5 && hour < 11) {
     return {
       greeting: '早上好呀！',
-      careTip: '早晨起床記得放慢動作，先量一下血壓，吃完早餐再按時配溫開水吃藥喔～',
+      careTip: '記得吃早餐、量血壓並按時吃藥喔～',
     };
   }
   if (hour >= 11 && hour < 14) {
     return {
       greeting: '中午好呀！',
-      careTip: '午餐時間記得細嚼慢嚥，飯後別忘了看看今日用藥清單有沒有要打卡的藥物喔～',
+      careTip: '午餐後別忘了確認要吃的藥喔～',
     };
   }
   if (hour >= 14 && hour < 18) {
     return {
       greeting: '下午好呀！',
-      careTip: '午後光線柔和，很適合起來散散步、伸展筋骨，也別忘了多喝幾口溫開水喔～',
+      careTip: '多喝點溫開水、伸展一下身體喔～',
     };
   }
   return {
     greeting: '晚上好呀！',
-    careTip: '夜深了辛苦您今天好好照顧自己，睡前用藥後記得早點放鬆休息喔～',
+    careTip: '睡前別忘了檢查藥物與早點休息喔～',
   };
 }
 
@@ -233,34 +233,28 @@ export default function App() {
       const praisePopup = {
         ...anomaly,
         showHearts: true,
-        title: `太棒了！${ELDER_PROFILE.nickname}輸入正確又穩定 ♥`,
-        message: `這次血壓 ${record.systolic}/${record.diastolic}、血糖 ${record.glucose} 都正常又準確！栗嘻嘻給您滿滿小愛心，繼續保持喔～`,
+        title: `太棒了！${ELDER_PROFILE.nickname} ♥`,
+        message: `血壓 ${record.systolic}/${record.diastolic} 很穩定！栗嘻嘻給您小愛心～`,
       };
       setMascotPopup(praisePopup);
       showToast('已儲存健康紀錄！栗嘻嘻給您大讚美 ♥');
-      handleSpeak(`好棒喔！已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}。${praisePopup.message}`);
+      handleSpeak(`好棒喔！已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}，數值很穩定喔！`);
     }
   };
 
   const buildGreetingPopup = () => {
-    const latest = vitals[vitals.length - 1];
     const adherence = getMedAdherence(medications);
     const pendingCount = adherence.total - adherence.taken;
     const { greeting, careTip } = getTimeGreetingData();
     const medStatus =
-      pendingCount > 0
-        ? `今天還有 ${pendingCount} 次用藥提醒還沒打卡。`
-        : '今天的藥物都已經全數吃完囉，太棒了！';
-    const vitalStatus = latest
-      ? `最近一次血壓為 ${latest.systolic}/${latest.diastolic} mmHg。`
-      : '';
+      pendingCount > 0 ? `還有 ${pendingCount} 項藥未打卡` : '今日藥物已吃完！';
 
     return {
       hasAnomaly: false,
       showHearts: false,
       severity: 'normal',
-      title: `${greeting} ${ELDER_PROFILE.nickname}～`,
-      message: `${careTip} ${medStatus}${vitalStatus}`,
+      title: `${greeting}${ELDER_PROFILE.nickname}`,
+      message: `${careTip}（${medStatus}）`,
       comparisons: [],
     };
   };
