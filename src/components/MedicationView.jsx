@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -96,7 +96,14 @@ export default function MedicationView({
   onMascotWarn,
 }) {
   const [showForm, setShowForm] = useState(false);
+  const addFormRef = useRef(null);
   const [selectedPresetId, setSelectedPresetId] = useState('');
+
+  useEffect(() => {
+    if (showForm && addFormRef.current) {
+      addFormRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [showForm]);
   const [manualAppearance, setManualAppearance] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(null);
   const [previewPhoto, setPreviewPhoto] = useState(null);
@@ -491,7 +498,15 @@ export default function MedicationView({
 
       {/* 新增藥物表單 */}
       {showForm && (
-        <section className="card" style={{ borderColor: 'var(--brand-primary)', borderWidth: '2px' }}>
+        <section
+          ref={addFormRef}
+          className="card"
+          style={{
+            borderColor: 'var(--brand-primary)',
+            borderWidth: '2px',
+            scrollMarginTop: 'calc(var(--header-height, 100px) + 1rem)',
+          }}
+        >
           <div className="card-header" style={{ marginBottom: '0.75rem' }}>
             <h2 className="card-title">新增用藥提醒項目</h2>
             <button
