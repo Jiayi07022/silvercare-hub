@@ -30,7 +30,12 @@ import VoiceAssistantModal from './components/VoiceAssistantModal';
 import SplashScreen from './components/SplashScreen';
 import MascotCompanion from './components/MascotCompanion';
 import BackToTopButton from './components/BackToTopButton';
-import { detectVitalAnomaly, getMedAdherence } from './utils/healthHelpers';
+import {
+  detectVitalAnomaly,
+  evaluateBloodPressure,
+  evaluateGlucose,
+  getMedAdherence,
+} from './utils/healthHelpers';
 import { speakText, stopSpeaking } from './utils/speech';
 
 const STORAGE_KEY = 'silvercare_hub_state_v2';
@@ -424,21 +429,42 @@ export default function App() {
 
   const handleAddVital = (record) => {
     const anomaly = detectVitalAnomaly(record, vitals, activeElder.nickname);
+    const bpEval = evaluateBloodPressure(record.systolic, record.diastolic);
+    const glucoseEval = evaluateGlucose(record.glucose, record.glucoseType);
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const min = String(now.getMinutes()).padStart(2, '0');
+
     setVitals((prev) => [...prev, record]);
+    setCareLogs((prev) => [
+      {
+        id: `log-vital-${Date.now()}`,
+        author: `${activeElder.nickname}（血壓量測自動上傳）`,
+        createdAt: `今天 ${hh}:${min}`,
+        mood: anomaly.hasAnomaly ? `需留意（${bpEval.label}）` : bpEval.label,
+        appetite: `${record.glucoseType}血糖 ${record.glucose}（${glucoseEval.label}）`,
+        sleep: `血壓 ${record.systolic}/${record.diastolic} mmHg`,
+        note: `系統已自動同步健康量測：血壓 ${record.systolic}/${record.diastolic} mmHg（${bpEval.label}）、脈搏 ${record.pulse} 次/分、${record.glucoseType}血糖 ${record.glucose} mg/dL（${glucoseEval.label}）${
+          record.weight ? `、體重 ${record.weight} kg` : ''
+        }。${record.note ? `備註：${record.note}` : ''}`,
+      },
+      ...prev,
+    ]);
+
     if (anomaly.hasAnomaly) {
       setMascotPopup({ ...anomaly, showHearts: false });
-      showToast(`栗嘻嘻提醒：${anomaly.title}`);
+      showToast(`栗嘻嘻提醒：${anomaly.title}（已同步至照護交接）`);
       handleSpeak(`${anomaly.title}。${anomaly.message}`);
     } else {
       const praisePopup = {
         ...anomaly,
         showHearts: true,
         title: `太棒了！${activeElder.nickname} ♥`,
-        message: `血壓 ${record.systolic}/${record.diastolic} 正常穩定！栗嘻嘻給您小愛心～`,
+        message: `血壓 ${record.systolic}/${record.diastolic} 正常穩定！已同步給家人囉～`,
       };
       setMascotPopup(praisePopup);
-      showToast('已儲存健康紀錄！數值正常，栗嘻嘻給您大讚美 ♥');
-      handleSpeak(`好棒喔！已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}，數值很正常喔！`);
+      showToast('已儲存血壓紀錄並自動上傳至家人照護交接 ♥');
+      handleSpeak(`好棒喔！已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}，數值很正常，也自動同步給家人囉！`);
     }
   };
 
