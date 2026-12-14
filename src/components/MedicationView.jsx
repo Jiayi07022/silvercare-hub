@@ -57,6 +57,7 @@ export default function MedicationView({
 }) {
   const [showForm, setShowForm] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [manualAppearance, setManualAppearance] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(null);
   const [form, setForm] = useState({
     name: '',
@@ -90,6 +91,7 @@ export default function MedicationView({
 
   const handleSelectPresetDrug = (presetId) => {
     setSelectedPresetId(presetId);
+    setManualAppearance(false);
     if (!presetId) {
       setForm({
         name: '',
@@ -130,6 +132,14 @@ export default function MedicationView({
     });
   };
 
+  const handleCustomNameChange = (value) => {
+    setForm((prev) => ({
+      ...prev,
+      name: value,
+      pillAppearance: manualAppearance ? prev.pillAppearance : inferPillAppearance(value),
+    }));
+  };
+
   const handleLookupDrug = async (drugName) => {
     const keyword = (drugName || '').split('(')[0].trim();
     if (keyword && navigator.clipboard) {
@@ -167,6 +177,7 @@ export default function MedicationView({
       note: '',
     });
     setSelectedPresetId('');
+    setManualAppearance(false);
     setPendingSubmit(null);
     setShowForm(false);
   };
@@ -374,9 +385,9 @@ export default function MedicationView({
                     id="med-name-custom"
                     className="input"
                     required
-                    placeholder="請輸入自訂藥品名稱，例如：血壓藥"
+                    placeholder="請輸入自訂藥品名稱，例如：阿斯匹靈、胃藥、維生素"
                     value={form.name}
-                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                    onChange={(e) => handleCustomNameChange(e.target.value)}
                   />
                 )}
               </div>
@@ -393,14 +404,37 @@ export default function MedicationView({
               </div>
 
               <div className="field">
-                <label htmlFor="med-pill-style">藥物外觀小圖片（方便辨識）</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                  <PillGraphic name={form.name} appearance={form.pillAppearance} size={46} />
+                <label htmlFor="med-pill-style">藥物外觀（選藥後自動帶出）</label>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.65rem',
+                    padding: '0.45rem 0.65rem',
+                    borderRadius: 'var(--radius-sm)',
+                    background: 'var(--bg-accent-soft)',
+                    border: '1.5px solid var(--border-strong)',
+                  }}
+                >
+                  <PillGraphic name={form.name} appearance={form.pillAppearance} size={48} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 800, fontSize: '0.9rem' }}>
+                      {PILL_STYLE_OPTIONS.find((o) => o.id === form.pillAppearance)?.label || '白色圓形錠'}
+                    </div>
+                    <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                      {form.name ? '已依藥名自動匹配外觀' : '選藥後自動顯示'}
+                    </div>
+                  </div>
                   <select
                     id="med-pill-style"
+                    aria-label="手動微調藥物外觀"
                     className="select"
+                    style={{ width: 'auto', minHeight: '36px', padding: '0.25rem 0.45rem', fontSize: '0.82rem' }}
                     value={form.pillAppearance}
-                    onChange={(e) => setForm((p) => ({ ...p, pillAppearance: e.target.value }))}
+                    onChange={(e) => {
+                      setManualAppearance(true);
+                      setForm((p) => ({ ...p, pillAppearance: e.target.value }));
+                    }}
                   >
                     {PILL_STYLE_OPTIONS.map((opt) => (
                       <option key={opt.id} value={opt.id}>

@@ -16,17 +16,23 @@ export const PILL_STYLE_OPTIONS = [
 
 export function inferPillAppearance(drugName = '') {
   const lower = String(drugName).toLowerCase();
-  if (lower.includes('脈優') || lower.includes('norvasc')) return 'octagon-white';
-  if (lower.includes('庫魯化') || lower.includes('glucophage')) return 'oval-white';
-  if (lower.includes('得安穩') || lower.includes('diovan')) return 'oval-peach';
-  if (lower.includes('康肯') || lower.includes('concor')) return 'round-yellow';
-  if (lower.includes('佳糖維') || lower.includes('januvia')) return 'round-tan';
-  if (lower.includes('恩排糖') || lower.includes('jardiance')) return 'round-yellow';
-  if (lower.includes('冠脂妥') || lower.includes('crestor')) return 'round-pink';
-  if (lower.includes('保栓通') || lower.includes('plavix')) return 'round-pink';
-  if (lower.includes('伯基') || lower.includes('bokey') || lower.includes('aspirin')) return 'capsule-blue';
-  if (lower.includes('耐適恩') || lower.includes('nexium')) return 'oval-purple';
-  if (lower.includes('維生素') || lower.includes('鈣')) return 'capsule-amber';
+  if (lower.includes('脈優') || lower.includes('norvasc') || lower.includes('amlodipine')) return 'octagon-white';
+  if (lower.includes('庫魯化') || lower.includes('glucophage') || lower.includes('metformin')) return 'oval-white';
+  if (lower.includes('得安穩') || lower.includes('diovan') || lower.includes('valsartan')) return 'oval-peach';
+  if (lower.includes('康肯') || lower.includes('concor') || lower.includes('bisoprolol')) return 'round-yellow';
+  if (lower.includes('佳糖維') || lower.includes('januvia') || lower.includes('sitagliptin')) return 'round-tan';
+  if (lower.includes('恩排糖') || lower.includes('jardiance') || lower.includes('empagliflozin')) return 'round-yellow';
+  if (lower.includes('冠脂妥') || lower.includes('crestor') || lower.includes('rosuvastatin')) return 'round-pink';
+  if (lower.includes('保栓通') || lower.includes('plavix') || lower.includes('clopidogrel')) return 'round-pink';
+  if (lower.includes('伯基') || lower.includes('bokey') || lower.includes('aspirin') || lower.includes('阿斯匹靈')) return 'capsule-blue';
+  if (lower.includes('耐適恩') || lower.includes('nexium') || lower.includes('esomeprazole') || lower.includes('胃藥')) return 'oval-purple';
+  if (lower.includes('維生素') || lower.includes('鈣') || lower.includes('魚油') || lower.includes('葉黃素')) return 'capsule-amber';
+  if (lower.includes('立普妥') || lower.includes('lipitor') || lower.includes('普拿疼') || lower.includes('安眠')) return 'oval-white';
+  if (lower.includes('高血壓') || lower.includes('降壓')) return 'octagon-white';
+  if (lower.includes('血糖') || lower.includes('糖尿')) return 'oval-white';
+  if (lower.includes('心臟') || lower.includes('粉')) return 'round-pink';
+  if (lower.includes('黃')) return 'round-yellow';
+  if (lower.includes('藍')) return 'capsule-blue';
   if (lower.includes('膠囊') || lower.includes('保膝')) return 'capsule-pink';
   return 'round-white';
 }
