@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarClock, ClipboardList, HeartPulse, Home, Pill, ShieldCheck } from 'lucide-react';
+import { ArrowUp, CalendarClock, ClipboardList, HeartPulse, Home, Pill, ShieldCheck } from 'lucide-react';
 import {
   ELDER_PROFILE,
   INITIAL_CARE_LOGS,
@@ -16,6 +16,7 @@ import CareLogView from './components/CareLogView';
 import EmergencyModal from './components/EmergencyModal';
 import SplashScreen from './components/SplashScreen';
 import MascotCompanion from './components/MascotCompanion';
+import BackToTopButton from './components/BackToTopButton';
 import { detectVitalAnomaly, getMedAdherence } from './utils/healthHelpers';
 import { speakText, stopSpeaking } from './utils/speech';
 
@@ -181,13 +182,20 @@ export default function App() {
   const handleAddVital = (record) => {
     const anomaly = detectVitalAnomaly(record, vitals, ELDER_PROFILE.nickname);
     setVitals((prev) => [...prev, record]);
-    setMascotPopup(anomaly);
     if (anomaly.hasAnomaly) {
-      showToast('守護小幫手提醒：這次數值與平常不太一樣！');
+      setMascotPopup({ ...anomaly, showHearts: false });
+      showToast('栗嘻嘻提醒：這次數值與平常不太一樣！');
       handleSpeak(`${anomaly.title}。${anomaly.message}`);
     } else {
-      showToast('已儲存今日健康量測紀錄！');
-      handleSpeak(`已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}。${anomaly.message}`);
+      const praisePopup = {
+        ...anomaly,
+        showHearts: true,
+        title: `太棒了！${ELDER_PROFILE.nickname}輸入正確又穩定 ♥`,
+        message: `這次血壓 ${record.systolic}/${record.diastolic}、血糖 ${record.glucose} 都正常又準確！栗嘻嘻給您滿滿小愛心，繼續保持喔～`,
+      };
+      setMascotPopup(praisePopup);
+      showToast('已儲存健康紀錄！栗嘻嘻給您大讚美 ♥');
+      handleSpeak(`好棒喔！已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}。${praisePopup.message}`);
     }
   };
 
@@ -197,14 +205,15 @@ export default function App() {
     const pendingCount = adherence.total - adherence.taken;
     setMascotPopup({
       hasAnomaly: false,
+      showHearts: true,
       severity: 'normal',
-      title: `${ELDER_PROFILE.nickname}，記得照顧好自己喔！`,
+      title: `${ELDER_PROFILE.nickname}，栗嘻嘻一直陪著您喔！`,
       message:
         pendingCount > 0
           ? `今天還有 ${pendingCount} 次藥還沒吃，記得按時配溫開水服用～${
               latest ? `最近血壓是 ${latest.systolic}/${latest.diastolic} mmHg。` : ''
             }`
-          : `今天的藥都吃完了，好棒！${
+          : `今天的藥都吃完了，超級棒！${
               latest ? `最近血壓是 ${latest.systolic}/${latest.diastolic} mmHg，記得多喝水伸展身體喔～` : ''
             }`,
       comparisons: [],
@@ -377,6 +386,19 @@ export default function App() {
               onNotify={showToast}
             />
           )}
+
+          {/* 頁面底部返回最上層快捷鍵 */}
+          <div className="no-print" style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.4rem' }}>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              aria-label="返回頁面最上層"
+            >
+              <ArrowUp size={18} />
+              返回最上層
+            </button>
+          </div>
         </main>
       </div>
 
@@ -397,6 +419,8 @@ export default function App() {
           );
         })}
       </nav>
+
+      <BackToTopButton />
 
       <MascotCompanion
         popup={mascotPopup}

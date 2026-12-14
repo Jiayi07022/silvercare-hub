@@ -42,6 +42,10 @@ export default function MedicationView({
       setForm({ name: '', dosage: '', slot: 'morning', time: '08:00', purpose: '', note: '' });
       return;
     }
+    if (presetId === '__custom__') {
+      setForm((prev) => ({ ...prev, name: '', purpose: '', dosage: '', note: '' }));
+      return;
+    }
     const drug = COMMON_ELDER_DRUGS.find((d) => d.id === presetId);
     if (!drug) return;
     const matchedSlot = SLOT_OPTIONS.find((s) => s.key === drug.slot);
@@ -179,37 +183,47 @@ export default function MedicationView({
             </button>
           </div>
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
-            <div className="field" style={{ background: 'var(--bg-accent-soft)', padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-strong)' }}>
-              <label htmlFor="med-preset">從銀髮常用慢性病藥單快速選擇（下拉選單，可自動帶入資訊）</label>
-              <select
-                id="med-preset"
-                className="select"
-                value={selectedPresetId}
-                onChange={(e) => handleSelectPresetDrug(e.target.value)}
-              >
-                <option value="">-- 請選擇常用藥物（或留空自行手動輸入） --</option>
-                {DRUG_CATEGORIES.map((category) => (
-                  <optgroup key={category} label={category}>
-                    {COMMON_ELDER_DRUGS.filter((d) => d.category === category).map((drug) => (
-                      <option key={drug.id} value={drug.id}>
-                        {drug.name}｜{drug.dosage}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-            </div>
-
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="med-name">藥物名稱 *</label>
-                <input
-                  id="med-name"
-                  className="input"
+                <label htmlFor="med-name-select">藥品名稱 *（選取後自動帶入主要用途）</label>
+                <select
+                  id="med-name-select"
+                  className="select"
                   required
-                  placeholder="例如：脈優 Norvasc"
-                  value={form.name}
-                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                  value={selectedPresetId}
+                  onChange={(e) => handleSelectPresetDrug(e.target.value)}
+                >
+                  <option value="">-- 請選擇藥品名稱 --</option>
+                  {DRUG_CATEGORIES.map((category) => (
+                    <optgroup key={category} label={category}>
+                      {COMMON_ELDER_DRUGS.filter((d) => d.category === category).map((drug) => (
+                        <option key={drug.id} value={drug.id}>
+                          {drug.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                  <option value="__custom__">＋ 自行輸入其他藥品名稱</option>
+                </select>
+                {selectedPresetId === '__custom__' && (
+                  <input
+                    id="med-name-custom"
+                    className="input"
+                    required
+                    placeholder="請輸入自訂藥品名稱，例如：血壓藥"
+                    value={form.name}
+                    onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                  />
+                )}
+              </div>
+              <div className="field">
+                <label htmlFor="med-purpose">主要用途（選藥後自動填入，亦可微調）</label>
+                <input
+                  id="med-purpose"
+                  className="input"
+                  placeholder="選取藥品後將自動帶入主要用途"
+                  value={form.purpose}
+                  onChange={(e) => setForm((p) => ({ ...p, purpose: e.target.value }))}
                 />
               </div>
               <div className="field">
@@ -222,6 +236,9 @@ export default function MedicationView({
                   onChange={(e) => setForm((p) => ({ ...p, dosage: e.target.value }))}
                 />
               </div>
+            </div>
+
+            <div className="form-grid">
               <div className="field">
                 <label htmlFor="med-slot">服用時段</label>
                 <select
@@ -245,19 +262,6 @@ export default function MedicationView({
                   className="input"
                   value={form.time}
                   onChange={(e) => setForm((p) => ({ ...p, time: e.target.value }))}
-                />
-              </div>
-            </div>
-
-            <div className="form-grid">
-              <div className="field">
-                <label htmlFor="med-purpose">主要用途</label>
-                <input
-                  id="med-purpose"
-                  className="input"
-                  placeholder="例如：血壓控制、護心保養"
-                  value={form.purpose}
-                  onChange={(e) => setForm((p) => ({ ...p, purpose: e.target.value }))}
                 />
               </div>
               <div className="field">

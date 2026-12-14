@@ -31,13 +31,13 @@ export default function SplashScreen({ elderNickname, onFinish }) {
         <div className="splash-mascot-float">
           <img
             src={mascotHead}
-            alt="樂齡守護小幫手公仔"
+            alt="栗嘻嘻公仔"
             className="splash-mascot-img"
           />
         </div>
         <h1 className="splash-title">樂齡守護 SilverCare Hub</h1>
         <p className="splash-subtitle">
-          正在為 <strong>{elderNickname}</strong> 準備今天的健康與用藥提醒⋯
+          栗嘻嘻正在為 <strong>{elderNickname}</strong> 準備今天的健康與用藥提醒⋯
         </p>
         <div className="splash-loader" aria-hidden="true">
           <div className="splash-loader-bar" />
