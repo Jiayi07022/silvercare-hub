@@ -46,15 +46,6 @@ const FEATURE_INDEX = [
     action: { type: 'navigate', tab: 'wellness' },
   },
   {
-    id: 'feat-ltc',
-    category: '長照與防跌',
-    icon: '🧮',
-    title: '長照 2.0 補助試算與居家防跌檢核',
-    desc: '評估自理能力、試算政府補助額度與檢查居家防跌安全',
-    keywords: ['長照', '補助', '1966', '申請', '防跌', '扶手', '止滑', '安全'],
-    action: { type: 'navigate', tab: 'ltc' },
-  },
-  {
     id: 'feat-timer',
     category: '日常小工具',
     icon: '⏰',

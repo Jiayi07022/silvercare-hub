@@ -3,7 +3,7 @@ import { ArrowRight, Mic, MicOff, Search, Volume2, X } from 'lucide-react';
 import mascotHeadHappy from '../assets/mascot-head-happy.png';
 import { searchVoiceMatches } from '../utils/voiceSearch';
 
-const QUICK_EXAMPLES = ['健保卡', '血壓', '脈優', '眼鏡', '回診', '長照補助', '計時器'];
+const QUICK_EXAMPLES = ['健保卡', '血壓', '脈優', '眼鏡', '回診', '葡萄柚', '計時器'];
 
 /**
  * 全站語音辨識小幫手：

@@ -32,7 +32,7 @@ export default function DashboardView({
   schedules,
   careLogs,
   waterCups,
-  fallSafetyScore = 75,
+  brainCorrectCount = 0,
   todayFeeling,
   onSelectFeeling,
   onChangeWater,
@@ -61,7 +61,7 @@ export default function DashboardView({
   const achievements = [
     { id: 'a-med', icon: '💊', title: '按時服藥達人', unlocked: adherence.percent >= 100, hint: `${adherence.taken}/${adherence.total} 項` },
     { id: 'a-water', icon: '💧', title: '喝水達標王', unlocked: waterCups >= 8, hint: `${waterCups}/8 杯` },
-    { id: 'a-safe', icon: '🏠', title: '居家防跌滿分', unlocked: fallSafetyScore >= 100, hint: `${fallSafetyScore} 分` },
+    { id: 'a-brain', icon: '🧠', title: '天天動腦達人', unlocked: brainCorrectCount >= 3, hint: `已答對 ${brainCorrectCount} 題` },
     { id: 'a-bp', icon: '❤️', title: '穩定血壓守護', unlocked: bpEval?.level === 'good', hint: bpEval?.label || '待量測' },
   ];
 
@@ -259,14 +259,14 @@ export default function DashboardView({
             </div>
           </button>
 
-          <button type="button" className="senior-big-btn" onClick={() => onNavigate('ltc')}>
+          <button type="button" className="senior-big-btn" onClick={() => onNavigate('wellness')}>
             <div className="brand-mark" style={{ width: '56px', height: '56px', background: 'var(--brand-primary)' }}>
               <MapPin size={30} />
             </div>
             <div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>長照補助與居家防跌</div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>飲食紅綠燈與動腦</div>
               <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                居家安全評分 {fallSafetyScore} 分
+                栗嘻嘻測驗已答對 {brainCorrectCount} 題
               </div>
             </div>
           </button>
@@ -395,12 +395,12 @@ export default function DashboardView({
 
         <div className="kpi-card">
           <div className="kpi-label">
-            <span>居家防跌安全評分</span>
+            <span>栗嘻嘻動腦測驗</span>
             <CalendarClock size={18} color="#7c3aed" />
           </div>
-          <div className="kpi-value">{fallSafetyScore} 分</div>
+          <div className="kpi-value">{brainCorrectCount} 題</div>
           <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-            {fallSafetyScore >= 85 ? '居家環境安全良好' : '建議至長照與防跌檢視'}
+            每日動腦活化記憶力
           </div>
         </div>
       </section>

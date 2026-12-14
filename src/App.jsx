@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowUp,
   Brain,
-  Calculator,
   ClipboardList,
   HeartPulse,
   Home,
@@ -21,7 +20,6 @@ import AccessibilityBar from './components/AccessibilityBar';
 import DashboardView from './components/DashboardView';
 import MedicationView from './components/MedicationView';
 import VitalsView from './components/VitalsView';
-import LongTermCareView, { FALL_SAFETY_ITEMS } from './components/LongTermCareView';
 import WellnessView from './components/WellnessView';
 import SeniorToolsView from './components/SeniorToolsView';
 import CareLogView from './components/CareLogView';
@@ -40,7 +38,6 @@ const NAV_ITEMS = [
   { id: 'meds', label: '用藥打卡', shortLabel: '用藥', icon: Pill },
   { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse },
   { id: 'wellness', label: '飲食與動腦', shortLabel: '動腦', icon: Brain },
-  { id: 'ltc', label: '長照與防跌', shortLabel: '長照', icon: Calculator },
   { id: 'tools', label: '日常小工具', shortLabel: '工具', icon: Wrench },
   { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList },
 ];
@@ -50,8 +47,6 @@ function defaultRefillDate() {
   d.setDate(d.getDate() + 4);
   return d.toISOString().split('T')[0];
 }
-
-const INITIAL_FALL_CHECKS = { f1: true, f2: true, f3: true, f4: true, f5: true, f6: true, f7: false, f8: false };
 
 const INITIAL_MEMORY_NOTES = [
   { id: 'm1', item: '老花眼鏡', place: '客廳電視櫃左邊第一個抽屜' },
@@ -119,7 +114,6 @@ export default function App() {
   const [vitals, setVitals] = useState(saved?.vitals || INITIAL_VITALS);
   const [schedules, setSchedules] = useState(saved?.schedules || INITIAL_SCHEDULES);
   const [careLogs, setCareLogs] = useState(saved?.careLogs || INITIAL_CARE_LOGS);
-  const [fallChecks, setFallChecks] = useState(saved?.fallChecks || INITIAL_FALL_CHECKS);
   const [memoryNotes, setMemoryNotes] = useState(saved?.memoryNotes || INITIAL_MEMORY_NOTES);
   const [doctorQuestions, setDoctorQuestions] = useState(saved?.doctorQuestions || INITIAL_DOCTOR_QUESTIONS);
   const [refillInfo, setRefillInfo] = useState(
@@ -225,7 +219,6 @@ export default function App() {
           vitals,
           schedules,
           careLogs,
-          fallChecks,
           memoryNotes,
           doctorQuestions,
           refillInfo,
@@ -248,7 +241,6 @@ export default function App() {
     vitals,
     schedules,
     careLogs,
-    fallChecks,
     memoryNotes,
     doctorQuestions,
     refillInfo,
@@ -399,33 +391,12 @@ export default function App() {
     setVitals(INITIAL_VITALS);
     setSchedules(INITIAL_SCHEDULES);
     setCareLogs(INITIAL_CARE_LOGS);
-    setFallChecks(INITIAL_FALL_CHECKS);
     setMemoryNotes(INITIAL_MEMORY_NOTES);
     setDoctorQuestions(INITIAL_DOCTOR_QUESTIONS);
     setTodayFeeling('');
+    setBrainCorrectCount(0);
     localStorage.removeItem(STORAGE_KEY);
     showToast('已還原為系統預設展示資料');
-  };
-
-  const fallCheckedCount = FALL_SAFETY_ITEMS.filter((item) => fallChecks[item.id]).length;
-  const fallSafetyScore = Math.round((fallCheckedCount / FALL_SAFETY_ITEMS.length) * 100);
-
-  const handleToggleFallCheck = (id) => {
-    setFallChecks((prev) => {
-      const next = { ...prev, [id]: !prev[id] };
-      const count = FALL_SAFETY_ITEMS.filter((item) => next[item.id]).length;
-      if (count === FALL_SAFETY_ITEMS.length && !prev[id]) {
-        setMascotPopup({
-          hasAnomaly: false,
-          showHearts: true,
-          severity: 'normal',
-          title: '居家防跌 100 分！♥',
-          message: '家裡環境檢查全部達標，住起來超安心！',
-          comparisons: [],
-        });
-      }
-      return next;
-    });
   };
 
   const handleSelectFeeling = (feeling) => {
@@ -494,7 +465,6 @@ export default function App() {
       vitals,
       schedules,
       careLogs,
-      fallChecks,
       memoryNotes,
       doctorQuestions,
       refillInfo,
@@ -516,7 +486,6 @@ export default function App() {
     if (Array.isArray(data.vitals)) setVitals(data.vitals);
     if (Array.isArray(data.schedules)) setSchedules(data.schedules);
     if (Array.isArray(data.careLogs)) setCareLogs(data.careLogs);
-    if (data.fallChecks) setFallChecks(data.fallChecks);
     if (Array.isArray(data.memoryNotes)) setMemoryNotes(data.memoryNotes);
     if (Array.isArray(data.doctorQuestions)) setDoctorQuestions(data.doctorQuestions);
     if (data.refillInfo) setRefillInfo(data.refillInfo);
@@ -632,7 +601,7 @@ export default function App() {
               schedules={schedules}
               careLogs={careLogs}
               waterCups={waterCups}
-              fallSafetyScore={fallSafetyScore}
+              brainCorrectCount={brainCorrectCount}
               todayFeeling={todayFeeling}
               onSelectFeeling={handleSelectFeeling}
               onChangeWater={handleChangeWater}
@@ -697,14 +666,6 @@ export default function App() {
                 setBrainCorrectCount((c) => c + 1);
                 triggerFabHearts();
               }}
-              onSpeakText={handleSpeak}
-            />
-          )}
-
-          {activeTab === 'ltc' && (
-            <LongTermCareView
-              fallChecks={fallChecks}
-              onToggleFallCheck={handleToggleFallCheck}
               onSpeakText={handleSpeak}
             />
           )}
