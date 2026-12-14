@@ -427,18 +427,18 @@ export default function App() {
     setVitals((prev) => [...prev, record]);
     if (anomaly.hasAnomaly) {
       setMascotPopup({ ...anomaly, showHearts: false });
-      showToast('栗嘻嘻提醒：這次數值與平常不太一樣！');
+      showToast(`栗嘻嘻提醒：${anomaly.title}`);
       handleSpeak(`${anomaly.title}。${anomaly.message}`);
     } else {
       const praisePopup = {
         ...anomaly,
         showHearts: true,
         title: `太棒了！${activeElder.nickname} ♥`,
-        message: `血壓 ${record.systolic}/${record.diastolic} 很穩定！栗嘻嘻給您小愛心～`,
+        message: `血壓 ${record.systolic}/${record.diastolic} 正常穩定！栗嘻嘻給您小愛心～`,
       };
       setMascotPopup(praisePopup);
-      showToast('已儲存健康紀錄！栗嘻嘻給您大讚美 ♥');
-      handleSpeak(`好棒喔！已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}，數值很穩定喔！`);
+      showToast('已儲存健康紀錄！數值正常，栗嘻嘻給您大讚美 ♥');
+      handleSpeak(`好棒喔！已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}，數值很正常喔！`);
     }
   };
 

@@ -63,22 +63,18 @@ export function validateVitalForm(form) {
 }
 
 /**
- * 比對本次量測與長輩個人歷史紀錄（近 7 筆平均），偵測是否出現明顯異常或突發變化
+ * 統一以臨床標準（evaluateBloodPressure / evaluateGlucose）搭配近 7 筆個人歷史平均，
+ * 確保栗嘻嘻提醒與介面狀態標籤完全一致（血壓/血糖過高皆統一標示「過高」）。
  */
 export function detectVitalAnomaly(newRecord, historyVitals = [], nickname = '長輩') {
   const recent = historyVitals.slice(-7);
-  if (recent.length === 0) {
-    return {
-      hasAnomaly: false,
-      severity: 'normal',
-      title: '已完成首筆紀錄',
-      message: `${nickname}，我已幫您記下今天的健康數據囉！繼續保持規律量測～`,
-      comparisons: [],
-    };
-  }
+  const bpEval = evaluateBloodPressure(newRecord.systolic, newRecord.diastolic);
+  const glucoseEval = evaluateGlucose(newRecord.glucose, newRecord.glucoseType);
 
   const avg = (getter) =>
-    Math.round(recent.reduce((sum, item) => sum + getter(item), 0) / recent.length);
+    recent.length > 0
+      ? Math.round(recent.reduce((sum, item) => sum + getter(item), 0) / recent.length)
+      : null;
 
   const avgSys = avg((r) => r.systolic);
   const avgDia = avg((r) => r.diastolic);
@@ -88,36 +84,60 @@ export function detectVitalAnomaly(newRecord, historyVitals = [], nickname = '�
   const comparisons = [];
   let severity = 'normal';
 
-  const sysDiff = newRecord.systolic - avgSys;
-  const diaDiff = newRecord.diastolic - avgDia;
-  const pulseDiff = newRecord.pulse - avgPulse;
-  const glucoseDiff = newRecord.glucose - avgGlucose;
+  const sysDiff = avgSys !== null ? newRecord.systolic - avgSys : 0;
+  const diaDiff = avgDia !== null ? newRecord.diastolic - avgDia : 0;
+  const pulseDiff = avgPulse !== null ? newRecord.pulse - avgPulse : 0;
+  const glucoseDiff = avgGlucose !== null ? newRecord.glucose - avgGlucose : 0;
 
-  if (sysDiff >= 15 || newRecord.systolic >= 150 || diaDiff >= 10 || newRecord.diastolic >= 95) {
-    severity = newRecord.systolic >= 160 || newRecord.diastolic >= 100 ? 'high' : 'notice';
+  // 1. 血壓判定（與 evaluateBloodPressure 門檻 140/90、160/100 完全一致）
+  if (bpEval.label === '血壓過高') {
+    severity = bpEval.level === 'danger' ? 'high' : 'notice';
     comparisons.push(
-      `血壓 ${newRecord.systolic}/${newRecord.diastolic} mmHg，明顯高於近期平均（${avgSys}/${avgDia}）`
+      avgSys !== null
+        ? `血壓過高：${newRecord.systolic}/${newRecord.diastolic} mmHg（近期平均 ${avgSys}/${avgDia}）`
+        : `血壓過高：${newRecord.systolic}/${newRecord.diastolic} mmHg（高於正常標準 140/90）`
     );
-  } else if (avgSys - newRecord.systolic >= 18 || newRecord.systolic < 95) {
+  } else if (bpEval.label === '血壓偏低' || (avgSys !== null && avgSys - newRecord.systolic >= 18)) {
     severity = 'notice';
     comparisons.push(
-      `收縮壓 ${newRecord.systolic} mmHg，比近期平均（${avgSys}）偏低許多，起身請放慢動作`
+      avgSys !== null
+        ? `血壓偏低：${newRecord.systolic}/${newRecord.diastolic} mmHg（近期平均 ${avgSys}/${avgDia}），起身請放慢動作`
+        : `血壓偏低：${newRecord.systolic}/${newRecord.diastolic} mmHg，起身請放慢動作`
+    );
+  } else if (avgSys !== null && (sysDiff >= 15 || diaDiff >= 10)) {
+    severity = 'notice';
+    comparisons.push(
+      `血壓 ${newRecord.systolic}/${newRecord.diastolic} mmHg，比近期平均（${avgSys}/${avgDia}）上升較多`
     );
   }
 
-  if (Math.abs(glucoseDiff) >= 25 || (newRecord.glucoseType === '空腹' && newRecord.glucose >= 140) || newRecord.glucose < 75) {
-    if (newRecord.glucose < 70 || newRecord.glucose >= 200) severity = 'high';
+  // 2. 血糖判定（與 evaluateGlucose 門檻完全一致）
+  if (glucoseEval.label.includes('過高')) {
+    if (glucoseEval.level === 'danger') severity = 'high';
     else if (severity === 'normal') severity = 'notice';
+    comparisons.push(
+      avgGlucose !== null
+        ? `${glucoseEval.label}：${newRecord.glucose} mg/dL（近期平均 ${avgGlucose}）`
+        : `${glucoseEval.label}：${newRecord.glucose} mg/dL`
+    );
+  } else if (glucoseEval.label === '血糖過低') {
+    severity = 'high';
+    comparisons.push(`血糖過低：${newRecord.glucose} mg/dL，請立即補充糖分並通知家屬`);
+  } else if (avgGlucose !== null && Math.abs(glucoseDiff) >= 30) {
+    if (severity === 'normal') severity = 'notice';
     const dir = glucoseDiff >= 0 ? '高出' : '低於';
     comparisons.push(
-      `${newRecord.glucoseType}血糖 ${newRecord.glucose} mg/dL，與近期平均（${avgGlucose}）相比${dir} ${Math.abs(glucoseDiff)} mg/dL`
+      `${newRecord.glucoseType}血糖 ${newRecord.glucose} mg/dL，比近期平均（${avgGlucose}）${dir} ${Math.abs(glucoseDiff)} mg/dL`
     );
   }
 
-  if (Math.abs(pulseDiff) >= 18 || newRecord.pulse >= 105 || newRecord.pulse <= 52) {
+  // 3. 脈搏判定
+  if (newRecord.pulse >= 105 || newRecord.pulse <= 52 || (avgPulse !== null && Math.abs(pulseDiff) >= 18)) {
     if (severity === 'normal') severity = 'notice';
     comparisons.push(
-      `脈搏 ${newRecord.pulse} 次/分，與平常平均（${avgPulse} 次/分）落差較大`
+      avgPulse !== null
+        ? `脈搏 ${newRecord.pulse} 次/分，與平常平均（${avgPulse} 次/分）落差較大`
+        : `脈搏 ${newRecord.pulse} 次/分，建議靜坐休息後再重測一次`
     );
   }
 
@@ -125,21 +145,36 @@ export function detectVitalAnomaly(newRecord, historyVitals = [], nickname = '�
     return {
       hasAnomaly: false,
       severity: 'normal',
-      title: '數值跟平常一樣穩定！',
-      message: `${nickname}～這次量測跟您平常的平均（血壓 ${avgSys}/${avgDia}）差不多，控制得很棒喔！`,
+      title: '數值正常！',
+      message: `${nickname}～血壓 ${newRecord.systolic}/${newRecord.diastolic} 正常穩定，控制得很棒喔！`,
       comparisons: [],
     };
   }
 
-  const advice =
-    severity === 'high'
-      ? '先坐下休息 10 分鐘再重測，若不適請立即通知家屬！'
-      : '這次數值和平常不太一樣，先休息並多留意身體喔！';
+  let title = '小提醒：數值不太一樣';
+  let advice = '先坐下休息並多留意身體狀況喔！';
+
+  if (bpEval.label === '血壓過高') {
+    title = '注意！血壓過高喔';
+    advice =
+      severity === 'high'
+        ? `血壓 ${newRecord.systolic}/${newRecord.diastolic} 過高！先休息 10 分鐘再重測，不適請通知家人！`
+        : `血壓 ${newRecord.systolic}/${newRecord.diastolic} 過高！先休息並確認血壓藥是否已服用喔！`;
+  } else if (glucoseEval.label === '血糖過低') {
+    title = '注意！血糖過低喔';
+    advice = `血糖 ${newRecord.glucose} 過低，請立即補充糖分並通知家人！`;
+  } else if (glucoseEval.label.includes('過高')) {
+    title = '注意！血糖過高喔';
+    advice = `${newRecord.glucoseType}血糖 ${newRecord.glucose} 過高！請多喝水並留意飲食喔！`;
+  } else if (bpEval.label === '血壓偏低') {
+    title = '注意！血壓偏低喔';
+    advice = '起身請放慢動作，多補充溫開水休息一下喔！';
+  }
 
   return {
     hasAnomaly: true,
     severity,
-    title: severity === 'high' ? '哎呀！數值比平常高喔' : '小提醒：數值不太一樣',
+    title,
     message: `${nickname}，${advice}`,
     comparisons,
   };
@@ -409,15 +444,15 @@ export function evaluateBloodPressure(systolic, diastolic) {
   if (systolic >= 160 || diastolic >= 100) {
     return {
       level: 'danger',
-      label: '血壓過高警訊',
-      advice: '數值明顯偏高，請靜坐休息 15 分鐘後重測，若持續偏高或有頭暈胸悶請立即聯繫家屬或就醫。',
+      label: '血壓過高',
+      advice: '血壓明顯過高，請靜坐休息 15 分鐘後重測，若持續過高或有頭暈胸悶請立即聯繫家屬或就醫。',
     };
   }
   if (systolic >= 140 || diastolic >= 90) {
     return {
       level: 'warning',
-      label: '偏高需留意',
-      advice: '略高於理想標準（140/90 以下），建議確認今日血壓藥是否已服用，並減少鈉攝取。',
+      label: '血壓過高',
+      advice: '高於正常標準（140/90 以下），建議確認今日血壓藥是否已服用，並減少鈉攝取。',
     };
   }
   if (systolic < 90 || diastolic < 60) {
@@ -429,7 +464,7 @@ export function evaluateBloodPressure(systolic, diastolic) {
   }
   return {
     level: 'good',
-    label: '血壓控制理想',
+    label: '血壓正常',
     advice: '數值處於長輩良好控制區間，請繼續保持規律作息與服藥。',
   };
 }
@@ -439,25 +474,31 @@ export function evaluateGlucose(glucose, type = '空腹') {
     return { level: 'unknown', label: '尚未紀錄', advice: '可搭配飲食紀錄追蹤血糖變化。' };
   }
   if (type === '空腹') {
+    if (glucose >= 200) {
+      return { level: 'danger', label: '空腹血糖過高', advice: '空腹血糖明顯過高，請多喝水並盡快與醫師或家屬聯繫確認用藥。' };
+    }
     if (glucose >= 126) {
-      return { level: 'warning', label: '空腹偏高', advice: '空腹血糖達 126 mg/dL 以上，建議留意晚餐澱粉份量並提供給醫師參考。' };
+      return { level: 'warning', label: '空腹血糖過高', advice: '空腹血糖達 126 mg/dL 以上，建議留意晚餐澱粉份量並提供給醫師參考。' };
     }
     if (glucose < 70) {
-      return { level: 'danger', label: '低血糖警訊', advice: '血糖過低！請立即補充 15 克含糖食物（如半杯果汁或糖果）並通知家屬。' };
+      return { level: 'danger', label: '血糖過低', advice: '血糖過低！請立即補充 15 克含糖食物（如半杯果汁或糖果）並通知家屬。' };
     }
     if (glucose >= 100) {
-      return { level: 'caution', label: '略高注意', advice: '空腹血糖略高於 100 mg/dL，建議飯後散步 15 分鐘協助穩定血糖。' };
+      return { level: 'caution', label: '空腹略高', advice: '空腹血糖略高於 100 mg/dL，建議飯後散步 15 分鐘協助穩定血糖。' };
     }
     return { level: 'good', label: '空腹血糖正常', advice: '空腹血糖控制十分穩定！' };
   }
   // 飯後 2 小時
+  if (glucose >= 240) {
+    return { level: 'danger', label: '飯後血糖過高', advice: '飯後血糖明顯過高，請補充水分並密切留意身體狀況，必要時聯繫醫師。' };
+  }
   if (glucose >= 180) {
-    return { level: 'warning', label: '飯後偏高', advice: '飯後血糖偏高，下餐可先吃蔬菜與蛋白質再吃主食。' };
+    return { level: 'warning', label: '飯後血糖過高', advice: '飯後血糖過高，下餐可先吃蔬菜與蛋白質再吃主食。' };
   }
   if (glucose < 70) {
-    return { level: 'danger', label: '低血糖警訊', advice: '請立即補充糖分並密切觀察意識狀態。' };
+    return { level: 'danger', label: '血糖過低', advice: '請立即補充糖分並密切觀察意識狀態。' };
   }
-  return { level: 'good', label: '飯後血糖平穩', advice: '飯後血糖維持良好，請繼續保持！' };
+  return { level: 'good', label: '飯後血糖正常', advice: '飯後血糖維持良好，請繼續保持！' };
 }
 
 export function getMedAdherence(medications) {
