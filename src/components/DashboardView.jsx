@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { evaluateBloodPressure, evaluateGlucose, getMedAdherence } from '../utils/healthHelpers';
 import VitalsChart from './VitalsChart';
+import PillGraphic from './PillGraphic';
 
 function getTimeGreeting() {
   const hour = new Date().getHours();
@@ -140,10 +141,13 @@ export default function DashboardView({
           </div>
           {nextMed ? (
             <div className="med-item" style={{ background: 'var(--bg-warm-soft)' }}>
-              <div>
-                <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>{nextMed.name}（{nextMed.dosage}）</div>
-                <div style={{ color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                  用途：{nextMed.purpose} ・ {nextMed.note}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                <PillGraphic name={nextMed.name} appearance={nextMed.pillAppearance} size={58} />
+                <div>
+                  <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>{nextMed.name}（{nextMed.dosage}）</div>
+                  <div style={{ color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                    用途：{nextMed.purpose} ・ {nextMed.note}
+                  </div>
                 </div>
               </div>
               <button
@@ -366,12 +370,15 @@ export default function DashboardView({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
             {medications.map((med) => (
               <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`} style={{ padding: '0.75rem 0.9rem' }}>
-                <div>
-                  <div style={{ fontWeight: 700 }}>
-                    {med.slotLabel}（{med.time}）｜{med.name}
-                  </div>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                    {med.dosage} ・ {med.takenToday ? `已於 ${med.takenAt} 服用` : '尚未服用'}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <PillGraphic name={med.name} appearance={med.pillAppearance} size={44} />
+                  <div>
+                    <div style={{ fontWeight: 700 }}>
+                      {med.slotLabel}（{med.time}）｜{med.name}
+                    </div>
+                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                      {med.dosage} ・ {med.takenToday ? `已於 ${med.takenAt} 服用` : '尚未服用'}
+                    </div>
                   </div>
                 </div>
                 <button

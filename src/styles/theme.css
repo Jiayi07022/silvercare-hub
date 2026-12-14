@@ -866,6 +866,53 @@ html.high-contrast .nav-item.active {
   border-color: var(--brand-primary);
 }
 
+.pill-thumb {
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+
+.unit-input-group {
+  display: flex;
+  align-items: stretch;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-page);
+  overflow: hidden;
+  min-height: 44px;
+}
+
+.unit-input-group.input-error {
+  border-color: var(--status-danger);
+  background: var(--bg-danger-soft);
+}
+
+.unit-input-group input {
+  border: none;
+  background: transparent;
+  padding: 0.55rem 0.7rem;
+  width: 100%;
+  min-width: 0;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.unit-badge {
+  background: var(--bg-surface-alt);
+  border-left: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  font-weight: 800;
+  font-size: 0.88rem;
+  padding: 0 0.75rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
 /* Tables */
 .table-wrap {
   overflow-x: auto;

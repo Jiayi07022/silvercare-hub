@@ -19,6 +19,7 @@ import {
   getMedAdherence,
   scanMedicationListSafety,
 } from '../utils/healthHelpers';
+import PillGraphic, { PILL_STYLE_OPTIONS, inferPillAppearance } from './PillGraphic';
 
 const DRUG_INFO_URL = 'https://www.drug.healthinfo.tw/';
 
@@ -30,6 +31,18 @@ const SLOT_OPTIONS = [
 ];
 
 const DRUG_CATEGORIES = [...new Set(COMMON_ELDER_DRUGS.map((d) => d.category))];
+const BLOCKED_NUMBER_KEYS = new Set(['e', 'E', '+', '-']);
+
+function formatDosageDisplay(dosageMg, dosageCount) {
+  const parts = [];
+  if (dosageMg !== '' && dosageMg !== null && dosageMg !== undefined && Number(dosageMg) > 0) {
+    parts.push(`${Number(dosageMg)} mg`);
+  }
+  if (dosageCount !== '' && dosageCount !== null && dosageCount !== undefined && Number(dosageCount) > 0) {
+    parts.push(`${Number(dosageCount)} 顆`);
+  }
+  return parts.join(' ・ ') || '1 顆';
+}
 
 export default function MedicationView({
   elder,
@@ -47,7 +60,9 @@ export default function MedicationView({
   const [pendingSubmit, setPendingSubmit] = useState(null);
   const [form, setForm] = useState({
     name: '',
-    dosage: '',
+    dosageMg: '',
+    dosageCount: '1',
+    pillAppearance: 'round-white',
     slot: 'morning',
     time: '08:00',
     purpose: '',
@@ -60,10 +75,13 @@ export default function MedicationView({
     [medications, elder]
   );
 
-  const liveDoseEval = useMemo(
-    () => (form.name.trim() || form.dosage.trim() ? evaluateMedicationDosage(form.name, form.dosage) : null),
-    [form.name, form.dosage]
-  );
+  const liveDoseEval = useMemo(() => {
+    if (!form.name.trim() && !form.dosageMg && !form.dosageCount) return null;
+    return evaluateMedicationDosage(form.name, {
+      dosageMg: form.dosageMg,
+      dosageCount: form.dosageCount,
+    });
+  }, [form.name, form.dosageMg, form.dosageCount]);
 
   const liveConflicts = useMemo(
     () => (form.name.trim() ? checkMedicationConflicts(form, medications, elder) : { hasConflict: false, items: [] }),
@@ -73,11 +91,28 @@ export default function MedicationView({
   const handleSelectPresetDrug = (presetId) => {
     setSelectedPresetId(presetId);
     if (!presetId) {
-      setForm({ name: '', dosage: '', slot: 'morning', time: '08:00', purpose: '', note: '' });
+      setForm({
+        name: '',
+        dosageMg: '',
+        dosageCount: '1',
+        pillAppearance: 'round-white',
+        slot: 'morning',
+        time: '08:00',
+        purpose: '',
+        note: '',
+      });
       return;
     }
     if (presetId === '__custom__') {
-      setForm((prev) => ({ ...prev, name: '', purpose: '', dosage: '', note: '' }));
+      setForm((prev) => ({
+        ...prev,
+        name: '',
+        dosageMg: '',
+        dosageCount: '1',
+        pillAppearance: 'round-white',
+        purpose: '',
+        note: '',
+      }));
       return;
     }
     const drug = COMMON_ELDER_DRUGS.find((d) => d.id === presetId);
@@ -85,7 +120,9 @@ export default function MedicationView({
     const matchedSlot = SLOT_OPTIONS.find((s) => s.key === drug.slot);
     setForm({
       name: drug.name,
-      dosage: drug.dosage,
+      dosageMg: drug.dosageMg ? String(drug.dosageMg) : '',
+      dosageCount: drug.dosageCount ? String(drug.dosageCount) : '1',
+      pillAppearance: drug.pillAppearance || inferPillAppearance(drug.name),
       slot: drug.slot,
       time: matchedSlot ? matchedSlot.defaultTime : '08:00',
       purpose: drug.purpose,
@@ -119,7 +156,16 @@ export default function MedicationView({
 
   const finalizeAddMed = (payload) => {
     onAddMed(payload);
-    setForm({ name: '', dosage: '', slot: 'morning', time: '08:00', purpose: '', note: '' });
+    setForm({
+      name: '',
+      dosageMg: '',
+      dosageCount: '1',
+      pillAppearance: 'round-white',
+      slot: 'morning',
+      time: '08:00',
+      purpose: '',
+      note: '',
+    });
     setSelectedPresetId('');
     setPendingSubmit(null);
     setShowForm(false);
@@ -129,16 +175,26 @@ export default function MedicationView({
     e.preventDefault();
     if (!form.name.trim()) return;
     const matched = SLOT_OPTIONS.find((s) => s.key === form.slot);
+    const dosageMgNum = form.dosageMg !== '' ? Number(form.dosageMg) : null;
+    const dosageCountNum = form.dosageCount !== '' ? Number(form.dosageCount) : 1;
+
     const payload = {
-      ...form,
       name: form.name.trim(),
-      dosage: form.dosage.trim() || '1 顆',
+      dosageMg: dosageMgNum,
+      dosageCount: dosageCountNum,
+      dosage: formatDosageDisplay(dosageMgNum, dosageCountNum),
+      pillAppearance: form.pillAppearance || inferPillAppearance(form.name),
+      slot: form.slot,
       slotLabel: matched ? matched.label : '早飯後',
+      time: form.time,
       purpose: form.purpose.trim() || '日常醫囑用藥',
       note: form.note.trim() || '請搭配溫開水服用',
     };
 
-    const doseCheck = evaluateMedicationDosage(payload.name, payload.dosage);
+    const doseCheck = evaluateMedicationDosage(payload.name, {
+      dosageMg: form.dosageMg,
+      dosageCount: form.dosageCount,
+    });
     const conflictCheck = checkMedicationConflicts(payload, medications, elder);
 
     if (doseCheck.level === 'danger' || conflictCheck.hasConflict || doseCheck.level === 'warning') {
@@ -175,6 +231,12 @@ export default function MedicationView({
     }
     const listText = pending.map((m) => `${m.slotLabel}${m.time}的${m.name}`).join('、');
     onSpeakText(`今天還有 ${pending.length} 項藥物還沒服用，分別是：${listText}。`);
+  };
+
+  const handleNumericKeyDown = (e) => {
+    if (BLOCKED_NUMBER_KEYS.has(e.key)) {
+      e.preventDefault();
+    }
   };
 
   return (
@@ -318,8 +380,9 @@ export default function MedicationView({
                   />
                 )}
               </div>
+
               <div className="field">
-                <label htmlFor="med-purpose">主要用途（選藥後自動填入，亦可微調）</label>
+                <label htmlFor="med-purpose">主要用途（選藥後自動填入）</label>
                 <input
                   id="med-purpose"
                   className="input"
@@ -328,36 +391,67 @@ export default function MedicationView({
                   onChange={(e) => setForm((p) => ({ ...p, purpose: e.target.value }))}
                 />
               </div>
+
               <div className="field">
-                <label htmlFor="med-dosage">劑量／顆數（自動偵測是否正常）</label>
-                <input
-                  id="med-dosage"
-                  className={`input ${liveDoseEval?.level === 'danger' ? 'input-error' : ''}`}
-                  placeholder="例如：5mg（半顆）"
-                  value={form.dosage}
-                  onChange={(e) => setForm((p) => ({ ...p, dosage: e.target.value }))}
-                />
-                {liveDoseEval && form.dosage.trim() && (
-                  <span className={`status-badge status-${liveDoseEval.level}`} style={{ alignSelf: 'flex-start', marginTop: '0.15rem' }}>
-                    {liveDoseEval.label}：{liveDoseEval.message}
-                  </span>
-                )}
+                <label htmlFor="med-pill-style">藥物外觀小圖片（方便辨識）</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                  <PillGraphic name={form.name} appearance={form.pillAppearance} size={46} />
+                  <select
+                    id="med-pill-style"
+                    className="select"
+                    value={form.pillAppearance}
+                    onChange={(e) => setForm((p) => ({ ...p, pillAppearance: e.target.value }))}
+                  >
+                    {PILL_STYLE_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
             </div>
 
-            {liveConflicts.hasConflict && (
-              <div className="error-banner" role="alert">
-                <ShieldAlert size={20} style={{ flexShrink: 0 }} />
-                <div>
-                  <strong>偵測到與現有用藥可能衝突：</strong>
-                  {liveConflicts.items.map((c, idx) => (
-                    <div key={idx}>• {c.title}：{c.detail}</div>
-                  ))}
+            {/* 固定單位數字輸入：mg ＆ 顆數 */}
+            <div className="form-grid">
+              <div className="field">
+                <label htmlFor="med-mg">單次劑量數字（固定 mg）</label>
+                <div className={`unit-input-group ${liveDoseEval?.level === 'danger' ? 'input-error' : ''}`}>
+                  <input
+                    id="med-mg"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.25"
+                    min="0"
+                    placeholder="例如：5（無則留空）"
+                    value={form.dosageMg}
+                    onKeyDown={handleNumericKeyDown}
+                    onChange={(e) => setForm((p) => ({ ...p, dosageMg: e.target.value }))}
+                  />
+                  <span className="unit-badge">mg</span>
                 </div>
               </div>
-            )}
 
-            <div className="form-grid">
+              <div className="field">
+                <label htmlFor="med-count">每次服用顆數（固定顆／半顆輸 0.5）</label>
+                <div className={`unit-input-group ${liveDoseEval?.level === 'danger' ? 'input-error' : ''}`}>
+                  <input
+                    id="med-count"
+                    type="number"
+                    inputMode="decimal"
+                    step="0.5"
+                    min="0.5"
+                    max="20"
+                    required
+                    placeholder="例如：1 或 0.5"
+                    value={form.dosageCount}
+                    onKeyDown={handleNumericKeyDown}
+                    onChange={(e) => setForm((p) => ({ ...p, dosageCount: e.target.value }))}
+                  />
+                  <span className="unit-badge">顆</span>
+                </div>
+              </div>
+
               <div className="field">
                 <label htmlFor="med-slot">服用時段</label>
                 <select
@@ -373,6 +467,29 @@ export default function MedicationView({
                   ))}
                 </select>
               </div>
+            </div>
+
+            {liveDoseEval && (
+              <div>
+                <span className={`status-badge status-${liveDoseEval.level}`}>
+                  {liveDoseEval.label}：{liveDoseEval.message}
+                </span>
+              </div>
+            )}
+
+            {liveConflicts.hasConflict && (
+              <div className="error-banner" role="alert">
+                <ShieldAlert size={20} style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>偵測到與現有用藥可能衝突：</strong>
+                  {liveConflicts.items.map((c, idx) => (
+                    <div key={idx}>• {c.title}：{c.detail}</div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="form-grid">
               <div className="field">
                 <label htmlFor="med-time">提醒時間</label>
                 <input
@@ -419,58 +536,66 @@ export default function MedicationView({
             </h2>
             <div style={{ display: 'grid', gap: '0.75rem' }}>
               {items.map((med) => {
-                const doseEval = evaluateMedicationDosage(med.name, med.dosage);
+                const doseEval = evaluateMedicationDosage(
+                  med.name,
+                  med.dosageMg !== undefined || med.dosageCount !== undefined
+                    ? { dosageMg: med.dosageMg, dosageCount: med.dosageCount }
+                    : med.dosage
+                );
                 return (
-                <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`}>
-                  <div style={{ flex: '1 1 260px' }}>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
-                      <strong style={{ fontSize: '1.1rem' }}>{med.name}</strong>
-                      <span className="tag">{med.dosage}</span>
-                      <span className="tag">建議 {med.time}</span>
-                      <span className={`status-badge status-${doseEval.level}`} title={doseEval.message}>
-                        {doseEval.label}
-                      </span>
-                    </div>
-                    <div style={{ marginTop: '0.25rem', fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-                      用途：{med.purpose} ・ 提醒：{med.note}
-                    </div>
-                    {med.takenToday && (
-                      <div style={{ marginTop: '0.3rem', fontSize: '0.86rem', fontWeight: 700, color: 'var(--status-good)' }}>
-                        ✓ 已於 {med.takenAt} 完成服藥打卡
+                  <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`}>
+                    <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                      <PillGraphic name={med.name} appearance={med.pillAppearance} size={52} />
+                      <div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+                          <strong style={{ fontSize: '1.1rem' }}>{med.name}</strong>
+                          <span className="tag">{med.dosage}</span>
+                          <span className="tag">建議 {med.time}</span>
+                          <span className={`status-badge status-${doseEval.level}`} title={doseEval.message}>
+                            {doseEval.label}
+                          </span>
+                        </div>
+                        <div style={{ marginTop: '0.25rem', fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+                          用途：{med.purpose} ・ 提醒：{med.note}
+                        </div>
+                        {med.takenToday && (
+                          <div style={{ marginTop: '0.3rem', fontSize: '0.86rem', fontWeight: 700, color: 'var(--status-good)' }}>
+                            ✓ 已於 {med.takenAt} 完成服藥打卡
+                          </div>
+                        )}
                       </div>
-                    )}
-                  </div>
+                    </div>
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      title="複製藥名並開啟全國藥品查詢 (drug.healthinfo.tw)"
-                      style={{ minHeight: '42px', padding: '0.4rem 0.75rem', fontSize: '0.84rem' }}
-                      onClick={() => handleLookupDrug(med.name)}
-                    >
-                      <ExternalLink size={16} />
-                      查仿單
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn ${med.takenToday ? 'btn-secondary' : 'btn-primary'}`}
-                      onClick={() => onToggleMed(med.id)}
-                    >
-                      <CheckCircle2 size={18} />
-                      {med.takenToday ? '取消打卡' : '確認已服藥'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      aria-label={`刪除 ${med.name}`}
-                      onClick={() => onDeleteMed(med.id)}
-                      style={{ minWidth: '44px', padding: '0.5rem' }}
-                    >
-                      <Trash2 size={18} />
-                    </button>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        title="複製藥名並開啟全國藥品查詢 (drug.healthinfo.tw)"
+                        style={{ minHeight: '42px', padding: '0.4rem 0.75rem', fontSize: '0.84rem' }}
+                        onClick={() => handleLookupDrug(med.name)}
+                      >
+                        <ExternalLink size={16} />
+                        查仿單
+                      </button>
+                      <button
+                        type="button"
+                        className={`btn ${med.takenToday ? 'btn-secondary' : 'btn-primary'}`}
+                        onClick={() => onToggleMed(med.id)}
+                      >
+                        <CheckCircle2 size={18} />
+                        {med.takenToday ? '取消打卡' : '確認已服藥'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        aria-label={`刪除 ${med.name}`}
+                        onClick={() => onDeleteMed(med.id)}
+                        style={{ minWidth: '44px', padding: '0.5rem' }}
+                      >
+                        <Trash2 size={18} />
+                      </button>
+                    </div>
                   </div>
-                </div>
                 );
               })}
             </div>

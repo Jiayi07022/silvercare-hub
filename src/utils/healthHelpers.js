@@ -197,46 +197,62 @@ function matchKeywords(text, keywords) {
 
 /**
  * 偵測單筆用藥的劑量（顆數／毫克數）是否處於合理安全範圍
+ * 支援直接傳入數字物件 { dosageMg, dosageCount } 或文字字串
  */
-export function evaluateMedicationDosage(drugName, dosageText) {
-  const raw = String(dosageText || '').trim();
-  if (!raw) {
-    return { level: 'warning', label: '未填劑量', message: '請填寫服用劑量（例如：1 顆 或 5mg）。' };
+export function evaluateMedicationDosage(drugName, dosageInput) {
+  let count = null;
+  let mg = null;
+
+  if (dosageInput && typeof dosageInput === 'object') {
+    if (dosageInput.dosageCount !== '' && dosageInput.dosageCount !== null && dosageInput.dosageCount !== undefined) {
+      count = Number(dosageInput.dosageCount);
+    }
+    if (dosageInput.dosageMg !== '' && dosageInput.dosageMg !== null && dosageInput.dosageMg !== undefined) {
+      mg = Number(dosageInput.dosageMg);
+    }
+  } else {
+    const raw = String(dosageInput || '').trim();
+    if (!raw) {
+      return { level: 'warning', label: '未填劑量', message: '請輸入服用顆數與毫克數。' };
+    }
+    if (/-\s*\d/.test(raw)) {
+      return { level: 'danger', label: '劑量異常', message: '劑量不可為負數，請重新檢查輸入。' };
+    }
+    const pillMatch = raw.match(/(\d+(?:\.\d+)?)\s*(顆|錠|粒)/);
+    if (pillMatch) count = Number(pillMatch[1]);
+    const mgMatch = raw.match(/(\d+(?:\.\d+)?)\s*(mg|毫克)/i);
+    if (mgMatch) mg = Number(mgMatch[1]);
   }
 
-  if (/-\s*\d/.test(raw)) {
-    return { level: 'danger', label: '劑量異常', message: '劑量不可為負數，請重新檢查輸入。' };
+  if (count === null && mg === null) {
+    return { level: 'warning', label: '未填劑量', message: '請輸入至少一項數字（毫克 mg 或顆數）。' };
   }
 
-  // 1. 檢查顆數／錠數／粒數
-  const pillMatch = raw.match(/(\d+(?:\.\d+)?)\s*(顆|錠|粒)/);
-  if (pillMatch) {
-    const count = Number(pillMatch[1]);
+  // 1. 檢查顆數
+  if (count !== null) {
     if (!Number.isFinite(count) || count <= 0) {
-      return { level: 'danger', label: '顆數異常', message: '單次服用顆數不可為 0，請重新確認。' };
+      return { level: 'danger', label: '顆數異常', message: '單次服用顆數必須大於 0，請重新確認。' };
     }
     if (count > 6) {
       return {
         level: 'danger',
         label: '顆數過高警訊',
-        message: `單次填寫 ${count} ${pillMatch[2]}，超出一般單次口服顆數（1～4 顆），請核對藥袋！`,
+        message: `單次填寫 ${count} 顆，超出一般單次口服顆數（0.5～4 顆），請核對藥袋！`,
       };
     }
     if (count > 3) {
       return {
         level: 'warning',
         label: '顆數偏多提醒',
-        message: `單次服用 ${count} ${pillMatch[2]}，建議再次確認藥袋指示。`,
+        message: `單次服用 ${count} 顆，建議再次確認藥袋指示。`,
       };
     }
   }
 
-  // 2. 檢查毫克數 (mg / 毫克)
-  const mgMatch = raw.match(/(\d+(?:\.\d+)?)\s*(mg|毫克)/i);
-  if (mgMatch) {
-    const mg = Number(mgMatch[1]);
+  // 2. 檢查毫克數 (mg)
+  if (mg !== null) {
     if (!Number.isFinite(mg) || mg <= 0) {
-      return { level: 'danger', label: '毫克異常', message: '毫克數必須大於 0。' };
+      return { level: 'danger', label: '毫克異常', message: '毫克數必須大於 0（不須填可留空）。' };
     }
 
     const rule = DRUG_DOSE_RULES.find((r) => matchKeywords(drugName, r.keywords));
@@ -278,7 +294,7 @@ export function evaluateMedicationDosage(drugName, dosageText) {
     }
   }
 
-  return { level: 'good', label: '劑量正常', message: '劑量格式與數值未見異常。' };
+  return { level: 'good', label: '劑量正常', message: '劑量數值在合理範圍內。' };
 }
 
 /**
@@ -356,7 +372,12 @@ export function scanMedicationListSafety(medications = [], elder = null) {
   const issues = [];
 
   medications.forEach((med, idx) => {
-    const doseEval = evaluateMedicationDosage(med.name, med.dosage);
+    const doseEval = evaluateMedicationDosage(
+      med.name,
+      med.dosageMg !== undefined || med.dosageCount !== undefined
+        ? { dosageMg: med.dosageMg, dosageCount: med.dosageCount }
+        : med.dosage
+    );
     if (doseEval.level === 'danger' || doseEval.level === 'warning') {
       issues.push({
         id: `dose-${med.id}`,
