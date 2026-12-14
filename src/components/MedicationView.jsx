@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  AlertCircle,
   AlertTriangle,
   CalendarClock,
   Camera,
@@ -306,6 +307,46 @@ export default function MedicationView({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.2rem' }}>
+      {/* 最上方過敏藥物／過敏原小驚嘆號提醒 */}
+      {elder?.allergies && elder.allergies.length > 0 && (
+        <section
+          role="alert"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            padding: '0.85rem 1.1rem',
+            borderRadius: 'var(--radius-md)',
+            border: '2px solid var(--status-danger)',
+            background: 'var(--bg-danger-soft)',
+            color: 'var(--status-danger)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flex: '1 1 260px' }}>
+            <AlertCircle size={24} strokeWidth={2.5} style={{ flexShrink: 0 }} />
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '0.98rem' }}>
+                過敏藥物與過敏原提醒（開藥／領藥請務必留意！）
+              </div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 700, marginTop: '0.15rem' }}>
+                {elder.allergies.join('　｜　')}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ minHeight: '38px', padding: '0.3rem 0.75rem', fontSize: '0.84rem', borderColor: 'var(--status-danger)', color: 'var(--status-danger)' }}
+            onClick={() => onSpeakText(`請注意過敏提醒：${elder.name}對${elder.allergies.join('、')}過敏，開藥與領藥時請務必告知醫師和藥師。`)}
+          >
+            <Volume2 size={16} />
+            語音提醒
+          </button>
+        </section>
+      )}
+
       {/* 服藥進度條摘要 */}
       <section className="card">
         <div className="card-header">
