@@ -97,6 +97,8 @@ html.theme-ocean-calm {
 /* 高對比黑金模式 */
 html.theme-high-contrast,
 html.high-contrast {
+  --cloud-stroke: #fde047;
+  --cloud-shadow: rgba(253, 224, 71, 0.22);
   --bg-page: #0b0f14;
   --bg-surface: #121923;
   --bg-surface-alt: #1b2533;
@@ -1207,92 +1209,136 @@ th {
   transform: translateY(-2px);
 }
 
-.mascot-popup {
-  background: var(--bg-surface);
-  border: 2.5px solid var(--brand-primary);
-  border-radius: 22px;
-  padding: 1.05rem;
-  box-shadow: var(--shadow-md);
-  animation: popupSlideIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.mascot-popup-notice {
-  border-color: var(--status-warning);
-}
-
-.mascot-popup-high {
-  border-color: var(--status-danger);
-  border-width: 3px;
-}
-
-.mascot-popup-header {
+.mascot-cloud-stage {
   display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.7rem;
+  flex-direction: column;
+  align-items: flex-end;
+  animation: popupSlideIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mascot-cloud-box {
+  position: relative;
+  width: min(92vw, 430px);
+  padding: 2.35rem 2.7rem 2.3rem;
+}
+
+.mascot-cloud-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.mascot-popup-notice .cloud-outline {
+  stroke: var(--status-warning);
+}
+
+.mascot-popup-high .cloud-outline {
+  stroke: var(--status-danger);
+  stroke-width: 4;
+}
+
+.mascot-cloud-content {
+  position: relative;
+  z-index: 1;
+}
+
+.mascot-cloud-close {
+  position: absolute;
+  top: 1.55rem;
+  right: 2.15rem;
+  z-index: 2;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-surface-alt);
+  color: var(--text-primary);
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
 }
 
 .mascot-name-tag {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 800;
   color: var(--brand-primary);
 }
 
 .mascot-popup-title {
-  margin: 0.15rem 0 0;
-  font-size: 1.05rem;
+  margin: 0.15rem 1.8rem 0.35rem 0;
+  font-size: 1.02rem;
   font-weight: 800;
   line-height: 1.3;
 }
 
-.mascot-close-btn {
-  border: 1px solid var(--border-color);
-  background: var(--bg-surface-alt);
+.mascot-cloud-msg {
+  margin: 0 0 0.65rem;
+  font-size: 0.92rem;
+  line-height: 1.55;
   color: var(--text-primary);
-  border-radius: 50%;
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.mascot-speech-bubble {
-  background: var(--bg-accent-soft);
-  border: 1.5px solid var(--border-strong);
-  border-radius: 16px;
-  padding: 0.85rem 0.95rem;
-  font-size: 0.94rem;
-  color: var(--text-primary);
-  margin-bottom: 0.85rem;
-}
-
-.mascot-popup-high .mascot-speech-bubble {
-  background: var(--bg-danger-soft);
-  border-color: var(--status-danger);
-}
-
-.mascot-popup-notice .mascot-speech-bubble {
-  background: var(--bg-warning-soft);
-  border-color: var(--status-warning);
 }
 
 .mascot-diff-list {
-  margin: 0.55rem 0 0;
-  padding-left: 1.15rem;
-  font-size: 0.88rem;
+  margin: 0 0 0.7rem;
+  padding: 0.45rem 0.7rem 0.45rem 1.45rem;
+  border-radius: 10px;
+  background: var(--bg-danger-soft);
+  color: var(--status-danger);
+  font-size: 0.85rem;
   font-weight: 700;
+}
+
+.mascot-popup-notice .mascot-diff-list {
+  background: var(--bg-warning-soft);
+  color: var(--status-warning);
 }
 
 .mascot-popup-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 0.45rem;
+  gap: 0.4rem;
+}
+
+/* 漫畫雲朵連到栗嘻嘻的兩顆小圓氣泡 */
+.cloud-trail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  margin-right: 4.5rem;
+  margin-top: -0.35rem;
+  margin-bottom: 0.15rem;
+}
+
+.cloud-dot {
+  display: block;
+  border-radius: 50%;
+  background: var(--bg-surface);
+  border: 2.5px solid var(--cloud-stroke, #1c1917);
+  box-shadow: 2px 3px 0 var(--cloud-shadow, rgba(56, 30, 40, 0.16));
+}
+
+.cloud-dot-lg {
+  width: 22px;
+  height: 18px;
+  margin-right: 12px;
+}
+
+.cloud-dot-sm {
+  width: 13px;
+  height: 12px;
+}
+
+.mascot-stage-avatar {
+  margin-right: 0.65rem;
 }
 
 @media (max-width: 1024px) {
@@ -1312,7 +1358,7 @@ th {
   .mascot-avatar-wrap.floating,
   .mascot-avatar-wrap.talking,
   .heart-particle,
-  .mascot-popup,
+  .mascot-cloud-stage,
   .main-content > * {
     animation: none !important;
   }
