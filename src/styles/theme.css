@@ -240,6 +240,57 @@ textarea:focus-visible {
   gap: 0.65rem;
 }
 
+@keyframes drawerSlideIn {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.side-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(15, 23, 42, 0.48);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.side-drawer-panel {
+  width: min(92vw, 350px);
+  height: 100%;
+  background: var(--bg-surface);
+  border-left: 2px solid var(--border-strong);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  animation: drawerSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.side-drawer-header {
+  padding: 1rem 1.15rem;
+  border-bottom: 1.5px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.side-drawer-body {
+  padding: 1.1rem 1.15rem 2rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.drawer-option-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
 .a11y-drawer {
   background: var(--bg-surface-alt);
   border: 1.5px solid var(--border-strong);

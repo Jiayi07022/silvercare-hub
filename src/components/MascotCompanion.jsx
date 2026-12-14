@@ -1,6 +1,7 @@
 import React from 'react';
 import { PhoneCall, Volume2, X } from 'lucide-react';
 import mascotHead from '../assets/mascot-head.png';
+import mascotHeadHappy from '../assets/mascot-head-happy.png';
 
 /**
  * 栗嘻嘻公仔大頭（漂浮伴隨＋小巧置中漫畫雲朵對話框＋小愛心誇獎）
@@ -122,7 +123,11 @@ export default function MascotCompanion({
                   <span className="heart-particle h4">♥</span>
                 </div>
               )}
-              <img src={mascotHead} alt="栗嘻嘻公仔大頭" className="mascot-head-img" />
+              <img
+                src={popup.showHearts ? mascotHeadHappy : mascotHead}
+                alt="栗嘻嘻公仔大頭"
+                className="mascot-head-img"
+              />
             </div>
           </div>
         </div>
@@ -143,7 +148,11 @@ export default function MascotCompanion({
                 <span className="heart-particle h4">♥</span>
               </div>
             )}
-            <img src={mascotHead} alt="漂浮栗嘻嘻公仔大頭" className="mascot-head-img" />
+            <img
+              src={fabHearts ? mascotHeadHappy : mascotHead}
+              alt="漂浮栗嘻嘻公仔大頭"
+              className="mascot-head-img"
+            />
           </div>
           <span className="mascot-fab-pill">栗嘻嘻</span>
         </button>
