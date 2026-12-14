@@ -1,0 +1,349 @@
+import React from 'react';
+import {
+  Activity,
+  CalendarClock,
+  CheckCircle2,
+  ClipboardList,
+  HeartPulse,
+  MapPin,
+  Pill,
+  Sparkles,
+  Volume2,
+} from 'lucide-react';
+import { evaluateBloodPressure, evaluateGlucose, getMedAdherence } from '../utils/healthHelpers';
+import VitalsChart from './VitalsChart';
+
+function getTimeGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 11) return '早安';
+  if (hour < 14) return '午安';
+  if (hour < 18) return '下午好';
+  return '晚安';
+}
+
+export default function DashboardView({
+  elder,
+  userRole,
+  medications,
+  vitals,
+  schedules,
+  careLogs,
+  onToggleMed,
+  onNavigate,
+  onSpeakText,
+}) {
+  const adherence = getMedAdherence(medications);
+  const latestVital = vitals[vitals.length - 1];
+  const bpEval = latestVital ? evaluateBloodPressure(latestVital.systolic, latestVital.diastolic) : null;
+  const glucoseEval = latestVital ? evaluateGlucose(latestVital.glucose, latestVital.glucoseType) : null;
+  const nextMed = medications.find((m) => !m.takenToday);
+  const upcomingSchedules = schedules.filter((s) => !s.completed).slice(0, 3);
+  const greeting = getTimeGreeting();
+
+  const speakDailyBrief = () => {
+    const medMsg = nextMed
+      ? `下一包要吃的藥是${nextMed.slotLabel}的${nextMed.name}，建議時間${nextMed.time}。`
+      : '今天的藥物已經全部吃完了，非常棒！';
+    const vitalMsg = latestVital
+      ? `最新量測血壓是${latestVital.systolic}除以${latestVital.diastolic}，狀態為${bpEval.label}。`
+      : '今天還沒量血壓喔。';
+    const schMsg = upcomingSchedules[0]
+      ? `接下來行程是${upcomingSchedules[0].time}的${upcomingSchedules[0].title}。`
+      : '今天沒有待辦行程。';
+    onSpeakText(`${elder.nickname}${greeting}！${medMsg}${vitalMsg}${schMsg}`);
+  };
+
+  if (userRole === 'senior') {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        {/* 長輩模式：溫暖簡潔問候與大按鈕語音播報 */}
+        <section className="senior-hero">
+          <div>
+            <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--brand-primary)' }}>
+              {new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+            </div>
+            <h1 style={{ margin: '0.25rem 0', fontSize: '1.75rem', fontWeight: 800 }}>
+              {elder.nickname}，{greeting}！
+            </h1>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '1.02rem' }}>
+              今天已經吃藥 <strong>{adherence.taken}</strong> 次，還有 <strong>{adherence.total - adherence.taken}</strong> 次提醒。
+            </p>
+          </div>
+          <button type="button" className="btn btn-primary" style={{ minHeight: '56px', padding: '0.85rem 1.35rem', fontSize: '1.05rem' }} onClick={speakDailyBrief}>
+            <Volume2 size={22} />
+            唸給我聽今日提醒
+          </button>
+        </section>
+
+        {/* 下一顆待服藥直接打卡卡片 */}
+        <section className="card" style={{ borderWidth: '2px', borderColor: nextMed ? 'var(--brand-secondary)' : 'var(--status-good)' }}>
+          <div className="card-header">
+            <h2 className="card-title">
+              <Pill size={24} color="var(--brand-secondary)" />
+              {nextMed ? `下一餐用藥提醒（${nextMed.slotLabel} ${nextMed.time}）` : '今日用藥已全數完成！'}
+            </h2>
+            <button type="button" className="btn btn-secondary" onClick={() => onNavigate('meds')}>
+              看全部藥物
+            </button>
+          </div>
+          {nextMed ? (
+            <div className="med-item" style={{ background: 'var(--bg-warm-soft)' }}>
+              <div>
+                <div style={{ fontSize: '1.25rem', fontWeight: 800 }}>{nextMed.name}（{nextMed.dosage}）</div>
+                <div style={{ color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                  用途：{nextMed.purpose} ・ {nextMed.note}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ minHeight: '54px', padding: '0.8rem 1.5rem', fontSize: '1.05rem' }}
+                onClick={() => onToggleMed(nextMed.id)}
+              >
+                <CheckCircle2 size={22} />
+                我已經吃藥了
+              </button>
+            </div>
+          ) : (
+            <div style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--status-good)' }}>
+              ✅ 太棒了！今天的 {adherence.total} 項用藥都已經按時服用完畢。
+            </div>
+          )}
+        </section>
+
+        {/* 長輩大按鈕功能捷徑 */}
+        <section className="senior-action-grid" aria-label="快速功能選單">
+          <button type="button" className="senior-big-btn" onClick={() => onNavigate('vitals')}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#146c5e' }}>
+              <HeartPulse size={30} />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>紀錄血壓與血糖</div>
+              <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                最近一次：{latestVital ? `${latestVital.systolic}/${latestVital.diastolic}` : '尚無紀錄'}
+              </div>
+            </div>
+          </button>
+
+          <button type="button" className="senior-big-btn" onClick={() => onNavigate('meds')}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#c96a2b' }}>
+              <Pill size={30} />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>我的吃藥清單</div>
+              <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                完成進度 {adherence.taken} / {adherence.total}
+              </div>
+            </div>
+          </button>
+
+          <button type="button" className="senior-big-btn" onClick={() => onNavigate('resources')}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#2563eb' }}>
+              <MapPin size={30} />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>看行程與社區據點</div>
+              <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                待辦行程 {upcomingSchedules.length} 項
+              </div>
+            </div>
+          </button>
+
+          <button type="button" className="senior-big-btn" onClick={() => onNavigate('logs')}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#7c3aed' }}>
+              <ClipboardList size={30} />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>家人留言與心情筆記</div>
+              <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                共有 {careLogs.length} 則照護紀錄
+              </div>
+            </div>
+          </button>
+        </section>
+      </div>
+    );
+  }
+
+  // 家屬／照護者模式：完整 KPI 看板 + 趨勢圖 + 即時打卡 + 交接摘要
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+        <div>
+          <div style={{ fontSize: '0.86rem', color: 'var(--brand-primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <Sparkles size={16} />
+            家屬遠距照護總覽 ・ 被照顧者：{elder.name}（{elder.age} 歲）
+          </div>
+          <h1 style={{ margin: '0.25rem 0 0', fontSize: '1.45rem', fontWeight: 800 }}>
+            {greeting}！今日健康與照護守護狀況一覽
+          </h1>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <button type="button" className="btn btn-secondary" onClick={speakDailyBrief}>
+            <Volume2 size={18} />
+            語音摘要
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => onNavigate('vitals')}>
+            + 新增健康量測
+          </button>
+        </div>
+      </section>
+
+      {/* 4 大健康 KPI */}
+      <section className="grid-4" aria-label="核心健康指標">
+        <div className="kpi-card">
+          <div className="kpi-label">
+            <span>今日服藥達成率</span>
+            <Pill size={18} color="var(--brand-secondary)" />
+          </div>
+          <div className="kpi-value">{adherence.percent}%</div>
+          <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+            已服用 {adherence.taken} / {adherence.total} 項藥物
+          </div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">
+            <span>最新血壓（{latestVital?.label ?? '--'}）</span>
+            <HeartPulse size={18} color="var(--brand-primary)" />
+          </div>
+          <div className="kpi-value">
+            {latestVital ? `${latestVital.systolic}/${latestVital.diastolic}` : '--'}
+          </div>
+          <div>
+            {bpEval && <span className={`status-badge status-${bpEval.level}`}>{bpEval.label}</span>}
+          </div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">
+            <span>最新{latestVital?.glucoseType ?? ''}血糖</span>
+            <Activity size={18} color="#2563eb" />
+          </div>
+          <div className="kpi-value">{latestVital ? `${latestVital.glucose} mg/dL` : '--'}</div>
+          <div>
+            {glucoseEval && <span className={`status-badge status-${glucoseEval.level}`}>{glucoseEval.label}</span>}
+          </div>
+        </div>
+
+        <div className="kpi-card">
+          <div className="kpi-label">
+            <span>近期陪伴行程</span>
+            <CalendarClock size={18} color="#7c3aed" />
+          </div>
+          <div className="kpi-value">{upcomingSchedules.length} 項</div>
+          <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+            {upcomingSchedules[0] ? `最近：${upcomingSchedules[0].title}` : '近期無待辦'}
+          </div>
+        </div>
+      </section>
+
+      <div className="grid-2">
+        {/* 近 7 日血壓趨勢圖 */}
+        <section className="card">
+          <div className="card-header">
+            <h2 className="card-title">
+              <HeartPulse size={20} color="var(--brand-primary)" />
+              近 7 日血壓變化趨勢
+            </h2>
+            <button type="button" className="btn btn-secondary" style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.85rem' }} onClick={() => onNavigate('vitals')}>
+              完整分析
+            </button>
+          </div>
+          <VitalsChart data={vitals.slice(-7)} mode="bp" />
+        </section>
+
+        {/* 今日用藥快速檢核 */}
+        <section className="card">
+          <div className="card-header">
+            <h2 className="card-title">
+              <Pill size={20} color="var(--brand-secondary)" />
+              今日用藥打卡清單
+            </h2>
+            <button type="button" className="btn btn-secondary" style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.85rem' }} onClick={() => onNavigate('meds')}>
+              管理藥單
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+            {medications.map((med) => (
+              <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`} style={{ padding: '0.75rem 0.9rem' }}>
+                <div>
+                  <div style={{ fontWeight: 700 }}>
+                    {med.slotLabel}（{med.time}）｜{med.name}
+                  </div>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                    {med.dosage} ・ {med.takenToday ? `已於 ${med.takenAt} 服用` : '尚未服用'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className={`btn ${med.takenToday ? 'btn-secondary' : 'btn-primary'}`}
+                  style={{ minHeight: '38px', padding: '0.35rem 0.85rem', fontSize: '0.86rem' }}
+                  onClick={() => onToggleMed(med.id)}
+                >
+                  {med.takenToday ? '已服藥 ✓' : '標記服藥'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* 近期行程與最新家屬交接 */}
+      <div className="grid-2">
+        <section className="card">
+          <div className="card-header">
+            <h2 className="card-title">
+              <CalendarClock size={20} color="#2563eb" />
+              即將到來陪伴與回診行程
+            </h2>
+            <button type="button" className="btn btn-secondary" style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.85rem' }} onClick={() => onNavigate('resources')}>
+              行程與資源
+            </button>
+          </div>
+          {upcomingSchedules.length === 0 ? (
+            <p style={{ color: 'var(--text-muted)', margin: 0 }}>目前沒有待辦行程。</p>
+          ) : (
+            <div style={{ display: 'grid', gap: '0.65rem' }}>
+              {upcomingSchedules.map((sch) => (
+                <div key={sch.id} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
+                  <div style={{ fontWeight: 700 }}>{sch.title}</div>
+                  <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                    {sch.date} {sch.time} ・ {sch.location}（{sch.companion}）
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="card">
+          <div className="card-header">
+            <h2 className="card-title">
+              <ClipboardList size={20} color="#7c3aed" />
+              最新家屬照護交接
+            </h2>
+            <button type="button" className="btn btn-secondary" style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.85rem' }} onClick={() => onNavigate('logs')}>
+              前往交接本
+            </button>
+          </div>
+          {careLogs[0] ? (
+            <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-sm)', background: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.35rem', fontSize: '0.86rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                <span>{careLogs[0].author}</span>
+                <span>{careLogs[0].createdAt}</span>
+              </div>
+              <div className="tag-list" style={{ marginBottom: '0.45rem' }}>
+                <span className="tag">精神：{careLogs[0].mood}</span>
+                <span className="tag">食慾：{careLogs[0].appetite}</span>
+              </div>
+              <p style={{ margin: 0, fontSize: '0.94rem' }}>{careLogs[0].note}</p>
+            </div>
+          ) : (
+            <p style={{ color: 'var(--text-muted)' }}>尚無照護交接紀錄。</p>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

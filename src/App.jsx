@@ -1,0 +1,349 @@
+import React, { useEffect, useState } from 'react';
+import { CalendarClock, ClipboardList, HeartPulse, Home, Pill, ShieldCheck } from 'lucide-react';
+import {
+  ELDER_PROFILE,
+  INITIAL_CARE_LOGS,
+  INITIAL_MEDICATIONS,
+  INITIAL_SCHEDULES,
+  INITIAL_VITALS,
+} from './data/initialData';
+import AccessibilityBar from './components/AccessibilityBar';
+import DashboardView from './components/DashboardView';
+import MedicationView from './components/MedicationView';
+import VitalsView from './components/VitalsView';
+import ResourcesView from './components/ResourcesView';
+import CareLogView from './components/CareLogView';
+import EmergencyModal from './components/EmergencyModal';
+import { speakText, stopSpeaking } from './utils/speech';
+
+const STORAGE_KEY = 'silvercare_hub_state_v1';
+
+const NAV_ITEMS = [
+  { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home },
+  { id: 'meds', label: '用藥打卡', shortLabel: '用藥', icon: Pill },
+  { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse },
+  { id: 'resources', label: '陪伴與資源', shortLabel: '資源', icon: CalendarClock },
+  { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList },
+];
+
+function loadSavedState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export default function App() {
+  const saved = loadSavedState();
+
+  const [activeTab, setActiveTab] = useState('dashboard');
+  const [fontSize, setFontSize] = useState(saved?.fontSize || 'normal');
+  const [highContrast, setHighContrast] = useState(saved?.highContrast || false);
+  const [userRole, setUserRole] = useState(saved?.userRole || 'caregiver');
+
+  const [medications, setMedications] = useState(saved?.medications || INITIAL_MEDICATIONS);
+  const [vitals, setVitals] = useState(saved?.vitals || INITIAL_VITALS);
+  const [schedules, setSchedules] = useState(saved?.schedules || INITIAL_SCHEDULES);
+  const [careLogs, setCareLogs] = useState(saved?.careLogs || INITIAL_CARE_LOGS);
+
+  const [showEmergency, setShowEmergency] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+  };
+
+  useEffect(() => {
+    if (!toastMsg) return;
+    const timer = setTimeout(() => setToastMsg(''), 3400);
+    return () => clearTimeout(timer);
+  }, [toastMsg]);
+
+  // 套用全域無障礙字體大小與高對比主題
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove('font-large', 'font-xlarge', 'high-contrast');
+    if (fontSize === 'large') root.classList.add('font-large');
+    if (fontSize === 'xlarge') root.classList.add('font-xlarge');
+    if (highContrast) root.classList.add('high-contrast');
+  }, [fontSize, highContrast]);
+
+  // 自動儲存至 localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          fontSize,
+          highContrast,
+          userRole,
+          medications,
+          vitals,
+          schedules,
+          careLogs,
+        })
+      );
+    } catch {
+      // ignore quota errors
+    }
+  }, [fontSize, highContrast, userRole, medications, vitals, schedules, careLogs]);
+
+  const handleSpeak = (text) => {
+    const ok = speakText(text, {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: (err) => {
+        setIsSpeaking(false);
+        showToast(err);
+      },
+    });
+    if (ok) {
+      showToast('正在語音播報中...');
+    }
+  };
+
+  const handleToggleSpeakSummary = () => {
+    if (isSpeaking) {
+      stopSpeaking();
+      setIsSpeaking(false);
+      return;
+    }
+    const pendingMeds = medications.filter((m) => !m.takenToday);
+    const latest = vitals[vitals.length - 1];
+    const summary = `樂齡守護為您播報：${ELDER_PROFILE.nickname}今天還有 ${pendingMeds.length} 項藥物未服用。${
+      latest ? `最近一次量測血壓為 ${latest.systolic} 除以 ${latest.diastolic}。` : ''
+    }`;
+    handleSpeak(summary);
+  };
+
+  const handleToggleMed = (medId) => {
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setMedications((prev) =>
+      prev.map((m) => {
+        if (m.id !== medId) return m;
+        const nextTaken = !m.takenToday;
+        showToast(nextTaken ? `已打卡服用：${m.name}` : `已取消服藥標記：${m.name}`);
+        return { ...m, takenToday: nextTaken, takenAt: nextTaken ? timeStr : null };
+      })
+    );
+  };
+
+  const handleAddMed = (med) => {
+    setMedications((prev) => [
+      ...prev,
+      { ...med, id: `med-${Date.now()}`, takenToday: false, takenAt: null },
+    ]);
+    showToast(`已新增用藥提醒：${med.name}`);
+  };
+
+  const handleDeleteMed = (medId) => {
+    setMedications((prev) => prev.filter((m) => m.id !== medId));
+    showToast('已移除該項藥物提醒');
+  };
+
+  const handleResetTodayMeds = () => {
+    setMedications((prev) => prev.map((m) => ({ ...m, takenToday: false, takenAt: null })));
+    showToast('已重置今日所有服藥打卡狀態');
+  };
+
+  const handleAddVital = (record) => {
+    setVitals((prev) => [...prev, record]);
+    showToast('已儲存今日健康量測紀錄！');
+  };
+
+  const handleToggleSchedule = (schId) => {
+    setSchedules((prev) =>
+      prev.map((s) => (s.id === schId ? { ...s, completed: !s.completed } : s))
+    );
+  };
+
+  const handleAddSchedule = (sch) => {
+    setSchedules((prev) => [...prev, { ...sch, id: `sch-${Date.now()}`, completed: false }]);
+    showToast(`已新增行程：${sch.title}`);
+  };
+
+  const handleAddLog = (log) => {
+    setCareLogs((prev) => [{ ...log, id: `log-${Date.now()}` }, ...prev]);
+    showToast('已發布新的照護交接紀錄');
+  };
+
+  const handleSendEmergencyLog = () => {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const min = String(now.getMinutes()).padStart(2, '0');
+    setCareLogs((prev) => [
+      {
+        id: `log-sos-${Date.now()}`,
+        author: '系統 SOS 緊急警示',
+        createdAt: `今天 ${hh}:${min}`,
+        mood: '緊急求助',
+        appetite: '待確認',
+        sleep: '待確認',
+        note: `長輩端觸發緊急 SOS 求助通知，系統已模擬發送警示與醫療識別卡給主要聯絡人（${ELDER_PROFILE.emergencyContacts[0].name}）。`,
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleResetAllDemoData = () => {
+    setMedications(INITIAL_MEDICATIONS);
+    setVitals(INITIAL_VITALS);
+    setSchedules(INITIAL_SCHEDULES);
+    setCareLogs(INITIAL_CARE_LOGS);
+    localStorage.removeItem(STORAGE_KEY);
+    showToast('已還原為系統預設展示資料');
+  };
+
+  return (
+    <div className="app-shell">
+      <AccessibilityBar
+        fontSize={fontSize}
+        setFontSize={setFontSize}
+        highContrast={highContrast}
+        setHighContrast={setHighContrast}
+        userRole={userRole}
+        setUserRole={setUserRole}
+        isSpeaking={isSpeaking}
+        onToggleSpeakSummary={handleToggleSpeakSummary}
+        onOpenEmergency={() => setShowEmergency(true)}
+      />
+
+      <div className="workspace-body">
+        {/* 桌機版側邊導覽列 */}
+        <aside className="sidebar-nav" aria-label="主功能選單">
+          <div className="elder-badge-card">
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 800, color: 'var(--brand-primary)' }}>
+              <ShieldCheck size={20} />
+              守護對象檔案
+            </div>
+            <div style={{ marginTop: '0.45rem', fontSize: '1.1rem', fontWeight: 800 }}>
+              {ELDER_PROFILE.name}（{ELDER_PROFILE.age} 歲）
+            </div>
+            <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+              {ELDER_PROFILE.residence} ・ 血型 {ELDER_PROFILE.bloodType}
+            </div>
+            <div className="tag-list" style={{ marginTop: '0.6rem' }}>
+              {ELDER_PROFILE.chronicConditions.slice(0, 2).map((c) => (
+                <span key={c} className="tag">
+                  {c.split('（')[0]}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          <nav className="nav-card">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                  onClick={() => setActiveTab(item.id)}
+                >
+                  <Icon size={20} />
+                  {item.label}
+                </button>
+              );
+            })}
+          </nav>
+        </aside>
+
+        {/* 主內容區 */}
+        <main className="main-content">
+          {activeTab === 'dashboard' && (
+            <DashboardView
+              elder={ELDER_PROFILE}
+              userRole={userRole}
+              medications={medications}
+              vitals={vitals}
+              schedules={schedules}
+              careLogs={careLogs}
+              onToggleMed={handleToggleMed}
+              onNavigate={setActiveTab}
+              onSpeakText={handleSpeak}
+            />
+          )}
+
+          {activeTab === 'meds' && (
+            <MedicationView
+              medications={medications}
+              onToggleMed={handleToggleMed}
+              onAddMed={handleAddMed}
+              onDeleteMed={handleDeleteMed}
+              onResetTodayMeds={handleResetTodayMeds}
+              onSpeakText={handleSpeak}
+            />
+          )}
+
+          {activeTab === 'vitals' && (
+            <VitalsView
+              elder={ELDER_PROFILE}
+              vitals={vitals}
+              onAddVital={handleAddVital}
+              onSpeakText={handleSpeak}
+            />
+          )}
+
+          {activeTab === 'resources' && (
+            <ResourcesView
+              schedules={schedules}
+              onToggleSchedule={handleToggleSchedule}
+              onAddSchedule={handleAddSchedule}
+            />
+          )}
+
+          {activeTab === 'logs' && (
+            <CareLogView
+              elder={ELDER_PROFILE}
+              medications={medications}
+              vitals={vitals}
+              schedules={schedules}
+              careLogs={careLogs}
+              onAddLog={handleAddLog}
+              onResetAllDemoData={handleResetAllDemoData}
+              onNotify={showToast}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* 手機／平板底部響應式導覽列 */}
+      <nav className="mobile-bottom-nav" aria-label="行動版底部導覽">
+        {NAV_ITEMS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`mobile-nav-btn ${activeTab === item.id ? 'active' : ''}`}
+              onClick={() => setActiveTab(item.id)}
+            >
+              <Icon size={20} />
+              <span>{item.shortLabel}</span>
+            </button>
+          );
+        })}
+      </nav>
+
+      {showEmergency && (
+        <EmergencyModal
+          elder={ELDER_PROFILE}
+          onClose={() => setShowEmergency(false)}
+          onSendEmergencyLog={handleSendEmergencyLog}
+        />
+      )}
+
+      {toastMsg && (
+        <div className="toast" role="status" aria-live="polite">
+          {toastMsg}
+        </div>
+      )}
+    </div>
+  );
+}
