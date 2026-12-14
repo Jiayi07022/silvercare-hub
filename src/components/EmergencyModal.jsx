@@ -122,46 +122,52 @@ export default function EmergencyModal({
           )}
 
           <div style={{ display: 'grid', gap: '0.55rem' }}>
-            {elder.emergencyContacts.map((contact) => (
-              <div
-                key={contact.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.75rem',
-                  padding: '0.75rem 0.9rem',
-                  borderRadius: 'var(--radius-sm)',
-                  border: '1px solid var(--border-color)',
-                  background: 'var(--bg-surface)',
-                }}
-              >
-                <div>
-                  <div style={{ fontWeight: 700 }}>{contact.name}</div>
-                  <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                    {contact.relation} ・ {contact.phone}
+            {elder.emergencyContacts.length === 0 ? (
+              <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px dashed var(--border-color)', color: 'var(--text-muted)', textAlign: 'center', fontSize: '0.92rem' }}>
+                此個案尚未新增家人聯絡人，請點擊上方「新增家人」按鈕建立。
+              </div>
+            ) : (
+              elder.emergencyContacts.map((contact) => (
+                <div
+                  key={contact.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '0.75rem',
+                    padding: '0.75rem 0.9rem',
+                    borderRadius: 'var(--radius-sm)',
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--bg-surface)',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontWeight: 700 }}>{contact.name}</div>
+                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                      {contact.relation} ・ {contact.phone}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                    <a href={`tel:${contact.phone.replace(/-/g, '')}`} className="btn btn-secondary">
+                      <Phone size={16} />
+                      撥打
+                    </a>
+                    {onDeleteFamilyContact && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '0.45rem 0.55rem' }}
+                        onClick={() => onDeleteFamilyContact(contact.id)}
+                        aria-label={`移除 ${contact.name}`}
+                        title="移除此聯絡人"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-                  <a href={`tel:${contact.phone.replace(/-/g, '')}`} className="btn btn-secondary">
-                    <Phone size={16} />
-                    撥打
-                  </a>
-                  {onDeleteFamilyContact && elder.emergencyContacts.length > 1 && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ padding: '0.45rem 0.55rem' }}
-                      onClick={() => onDeleteFamilyContact(contact.id)}
-                      aria-label={`移除 ${contact.name}`}
-                      title="移除此聯絡人"
-                    >
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>

@@ -346,44 +346,50 @@ export default function DashboardView({
             />
           )}
 
-          <div className="grid-3">
-            {elder.emergencyContacts.map((contact) => (
-              <div
-                key={contact.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.45rem',
-                }}
-              >
-                <a
-                  href={`tel:${contact.phone.replace(/-/g, '')}`}
-                  className="btn btn-secondary"
-                  style={{ minHeight: '56px', justifyContent: 'flex-start', padding: '0.75rem 1rem', flex: 1 }}
+          {elder.emergencyContacts.length === 0 ? (
+            <div style={{ padding: '0.9rem', borderRadius: 'var(--radius-sm)', border: '1px dashed var(--border-color)', color: 'var(--text-muted)', textAlign: 'center' }}>
+              此守護對象尚未新增家人聯絡人，請點擊右上角「新增家人」建立。
+            </div>
+          ) : (
+            <div className="grid-3">
+              {elder.emergencyContacts.map((contact) => (
+                <div
+                  key={contact.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.45rem',
+                  }}
                 >
-                  <Phone size={20} color="var(--brand-primary)" />
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontWeight: 800 }}>{contact.name}</div>
-                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                      {contact.relation} ・ {contact.phone}
-                    </div>
-                  </div>
-                </a>
-                {onDeleteFamilyContact && elder.emergencyContacts.length > 1 && (
-                  <button
-                    type="button"
+                  <a
+                    href={`tel:${contact.phone.replace(/-/g, '')}`}
                     className="btn btn-secondary"
-                    style={{ minHeight: '56px', padding: '0 0.65rem' }}
-                    onClick={() => onDeleteFamilyContact(contact.id)}
-                    aria-label={`移除 ${contact.name}`}
-                    title="移除此聯絡人"
+                    style={{ minHeight: '56px', justifyContent: 'flex-start', padding: '0.75rem 1rem', flex: 1 }}
                   >
-                    <Trash2 size={17} />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
+                    <Phone size={20} color="var(--brand-primary)" />
+                    <div style={{ textAlign: 'left' }}>
+                      <div style={{ fontWeight: 800 }}>{contact.name}</div>
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                        {contact.relation} ・ {contact.phone}
+                      </div>
+                    </div>
+                  </a>
+                  {onDeleteFamilyContact && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ minHeight: '56px', padding: '0 0.65rem' }}
+                      onClick={() => onDeleteFamilyContact(contact.id)}
+                      aria-label={`移除 ${contact.name}`}
+                      title="移除此聯絡人"
+                    >
+                      <Trash2 size={17} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       </div>
     );
@@ -516,7 +522,10 @@ export default function DashboardView({
             </button>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-            {medications.map((med) => (
+            {medications.length === 0 ? (
+              <p style={{ margin: 0, color: 'var(--text-muted)' }}>此個案尚未建立用藥清單，請點擊右上角「管理藥單」新增。</p>
+            ) : (
+              medications.map((med) => (
               <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`} style={{ padding: '0.75rem 0.9rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <PillGraphic name={med.name} appearance={med.pillAppearance} size={44} />
@@ -538,7 +547,8 @@ export default function DashboardView({
                   {med.takenToday ? '已服藥 ✓' : '標記服藥'}
                 </button>
               </div>
-            ))}
+              ))
+            )}
           </div>
         </section>
       </div>
@@ -631,37 +641,43 @@ export default function DashboardView({
           />
         )}
 
-        <div className="grid-3">
-          {elder.emergencyContacts.map((contact) => (
-            <div key={contact.id} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
-              <a
-                href={`tel:${contact.phone.replace(/-/g, '')}`}
-                className="btn btn-secondary"
-                style={{ minHeight: '54px', justifyContent: 'flex-start', padding: '0.65rem 0.9rem', flex: 1 }}
-              >
-                <Phone size={18} color="var(--brand-primary)" />
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 700 }}>{contact.name}</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                    {contact.relation} ・ {contact.phone}
-                  </div>
-                </div>
-              </a>
-              {onDeleteFamilyContact && elder.emergencyContacts.length > 1 && (
-                <button
-                  type="button"
+        {elder.emergencyContacts.length === 0 ? (
+          <div style={{ padding: '0.9rem', borderRadius: 'var(--radius-sm)', border: '1px dashed var(--border-color)', color: 'var(--text-muted)', textAlign: 'center' }}>
+            此守護對象尚未新增家人聯絡人，請點擊右上角「新增家人」建立。
+          </div>
+        ) : (
+          <div className="grid-3">
+            {elder.emergencyContacts.map((contact) => (
+              <div key={contact.id} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <a
+                  href={`tel:${contact.phone.replace(/-/g, '')}`}
                   className="btn btn-secondary"
-                  style={{ minHeight: '54px', padding: '0 0.6rem' }}
-                  onClick={() => onDeleteFamilyContact(contact.id)}
-                  aria-label={`移除 ${contact.name}`}
-                  title="移除此聯絡人"
+                  style={{ minHeight: '54px', justifyContent: 'flex-start', padding: '0.65rem 0.9rem', flex: 1 }}
                 >
-                  <Trash2 size={16} />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
+                  <Phone size={18} color="var(--brand-primary)" />
+                  <div style={{ textAlign: 'left' }}>
+                    <div style={{ fontWeight: 700 }}>{contact.name}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      {contact.relation} ・ {contact.phone}
+                    </div>
+                  </div>
+                </a>
+                {onDeleteFamilyContact && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ minHeight: '54px', padding: '0 0.6rem' }}
+                    onClick={() => onDeleteFamilyContact(contact.id)}
+                    aria-label={`移除 ${contact.name}`}
+                    title="移除此聯絡人"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

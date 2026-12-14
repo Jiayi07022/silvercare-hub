@@ -11,6 +11,8 @@ export default function AddElderModal({ onClose, onAddElder }) {
     primaryHospital: '',
     chronicText: '',
     allergyText: '',
+    contactName: '',
+    contactPhone: '',
   });
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -33,6 +35,15 @@ export default function AddElderModal({ onClose, onAddElder }) {
 
     const chronicConditions = splitList(form.chronicText);
     const allergies = splitList(form.allergyText);
+    const emergencyContacts = [];
+    if (form.contactName.trim() && form.contactPhone.trim()) {
+      emergencyContacts.push({
+        id: `c-${Date.now()}`,
+        name: form.contactName.trim(),
+        phone: form.contactPhone.trim(),
+        relation: '主要聯絡人',
+      });
+    }
 
     onAddElder({
       id: `elder-${Date.now()}`,
@@ -44,6 +55,7 @@ export default function AddElderModal({ onClose, onAddElder }) {
       primaryHospital: form.primaryHospital.trim() || '尚未設定主要就診醫院',
       chronicConditions: chronicConditions.length > 0 ? chronicConditions : ['一般健康保養'],
       allergies,
+      emergencyContacts,
     });
     onClose();
   };
@@ -169,6 +181,34 @@ export default function AddElderModal({ onClose, onAddElder }) {
               value={form.allergyText}
               onChange={(e) => setForm((p) => ({ ...p, allergyText: e.target.value }))}
             />
+          </div>
+
+          <div className="form-grid">
+            <div className="field">
+              <label htmlFor="elder-contact-name">主要家人聯絡人（選填）</label>
+              <input
+                id="elder-contact-name"
+                className="input"
+                placeholder="例如：陳小明（兒子）"
+                value={form.contactName}
+                onChange={(e) => setForm((p) => ({ ...p, contactName: e.target.value }))}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="elder-contact-phone">主要家人電話（選填）</label>
+              <input
+                id="elder-contact-phone"
+                type="tel"
+                className="input"
+                placeholder="例如：0912-000-111"
+                value={form.contactPhone}
+                onChange={(e) => setForm((p) => ({ ...p, contactPhone: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+            ※ 每位守護對象的用藥、血壓血糖、喝水、記憶本、家人與照護日誌皆完全獨立分開儲存。
           </div>
 
           {errorMsg && (

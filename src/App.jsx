@@ -97,6 +97,48 @@ function loadSavedState() {
   }
 }
 
+function createDefaultElderData(todayKey) {
+  return {
+    medications: INITIAL_MEDICATIONS,
+    vitals: INITIAL_VITALS,
+    schedules: INITIAL_SCHEDULES,
+    careLogs: INITIAL_CARE_LOGS,
+    memoryNotes: INITIAL_MEMORY_NOTES,
+    doctorQuestions: INITIAL_DOCTOR_QUESTIONS,
+    refillInfo: {
+      hospital: '台大醫院 老年醫學科',
+      nextDate: defaultRefillDate(),
+      remainingCount: 2,
+    },
+    waterDate: todayKey,
+    waterCups: 3,
+    feelingDate: todayKey,
+    todayFeeling: '',
+    brainCorrectCount: 0,
+  };
+}
+
+function createEmptyElderData(todayKey, hospital = '') {
+  return {
+    medications: [],
+    vitals: [],
+    schedules: [],
+    careLogs: [],
+    memoryNotes: [],
+    doctorQuestions: [],
+    refillInfo: {
+      hospital: hospital || '尚未設定主要就診醫院',
+      nextDate: defaultRefillDate(),
+      remainingCount: 3,
+    },
+    waterDate: todayKey,
+    waterCups: 0,
+    feelingDate: todayKey,
+    todayFeeling: '',
+    brainCorrectCount: 0,
+  };
+}
+
 export default function App() {
   const saved = loadSavedState();
 
@@ -108,39 +150,17 @@ export default function App() {
   const [userRole, setUserRole] = useState(saved?.userRole || 'caregiver');
 
   const todayKey = new Date().toISOString().split('T')[0];
-  const [waterCups, setWaterCups] = useState(
-    saved?.waterDate === todayKey && typeof saved?.waterCups === 'number' ? saved.waterCups : 3
-  );
-
-  const [medications, setMedications] = useState(saved?.medications || INITIAL_MEDICATIONS);
-  const [vitals, setVitals] = useState(saved?.vitals || INITIAL_VITALS);
-  const [schedules, setSchedules] = useState(saved?.schedules || INITIAL_SCHEDULES);
-  const [careLogs, setCareLogs] = useState(saved?.careLogs || INITIAL_CARE_LOGS);
-  const [memoryNotes, setMemoryNotes] = useState(saved?.memoryNotes || INITIAL_MEMORY_NOTES);
-  const [doctorQuestions, setDoctorQuestions] = useState(saved?.doctorQuestions || INITIAL_DOCTOR_QUESTIONS);
-  const [refillInfo, setRefillInfo] = useState(
-    saved?.refillInfo || {
-      hospital: '台大醫院 老年醫學科',
-      nextDate: defaultRefillDate(),
-      remainingCount: 2,
-    }
-  );
-  const [todayFeeling, setTodayFeeling] = useState(
-    saved?.feelingDate === todayKey ? saved.todayFeeling : ''
-  );
-  const [brainCorrectCount, setBrainCorrectCount] = useState(
-    typeof saved?.brainCorrectCount === 'number' ? saved.brainCorrectCount : 0
-  );
 
   const [elders, setElders] = useState(() => {
     if (Array.isArray(saved?.elders) && saved.elders.length > 0) {
       return saved.elders.map((e, idx) => ({
         ...e,
         id: e.id || `elder-${idx + 1}`,
-        emergencyContacts:
-          Array.isArray(e.emergencyContacts) && e.emergencyContacts.length > 0
-            ? e.emergencyContacts
-            : ELDER_PROFILE.emergencyContacts,
+        emergencyContacts: Array.isArray(e.emergencyContacts)
+          ? e.emergencyContacts
+          : e.id === ELDER_PROFILE.id
+            ? ELDER_PROFILE.emergencyContacts
+            : [],
       }));
     }
     return [ELDER_PROFILE];
@@ -149,6 +169,98 @@ export default function App() {
     saved?.activeElderId || ELDER_PROFILE.id
   );
   const activeElder = elders.find((e) => e.id === activeElderId) || elders[0];
+
+  // 每位個案完全獨立的照護資料表（以 elder.id 為鍵值）
+  const [elderDataMap, setElderDataMap] = useState(() => {
+    if (saved?.elderDataMap && typeof saved.elderDataMap === 'object') {
+      return saved.elderDataMap;
+    }
+    // 相容舊版單一個案資料結構：僅遷移給第一位預設長輩，其餘個案各自獨立
+    return {
+      [ELDER_PROFILE.id]: {
+        medications: saved?.medications || INITIAL_MEDICATIONS,
+        vitals: saved?.vitals || INITIAL_VITALS,
+        schedules: saved?.schedules || INITIAL_SCHEDULES,
+        careLogs: saved?.careLogs || INITIAL_CARE_LOGS,
+        memoryNotes: saved?.memoryNotes || INITIAL_MEMORY_NOTES,
+        doctorQuestions: saved?.doctorQuestions || INITIAL_DOCTOR_QUESTIONS,
+        refillInfo: saved?.refillInfo || {
+          hospital: '台大醫院 老年醫學科',
+          nextDate: defaultRefillDate(),
+          remainingCount: 2,
+        },
+        waterDate: saved?.waterDate || todayKey,
+        waterCups:
+          saved?.waterDate === todayKey && typeof saved?.waterCups === 'number'
+            ? saved.waterCups
+            : 3,
+        feelingDate: saved?.feelingDate || todayKey,
+        todayFeeling: saved?.feelingDate === todayKey ? saved.todayFeeling : '',
+        brainCorrectCount:
+          typeof saved?.brainCorrectCount === 'number' ? saved.brainCorrectCount : 0,
+      },
+    };
+  });
+
+  const activeData =
+    elderDataMap[activeElder.id] ||
+    (activeElder.id === ELDER_PROFILE.id
+      ? createDefaultElderData(todayKey)
+      : createEmptyElderData(todayKey, activeElder.primaryHospital));
+
+  const medications = activeData.medications || [];
+  const vitals = activeData.vitals || [];
+  const schedules = activeData.schedules || [];
+  const careLogs = activeData.careLogs || [];
+  const memoryNotes = activeData.memoryNotes || [];
+  const doctorQuestions = activeData.doctorQuestions || [];
+  const refillInfo = activeData.refillInfo || {
+    hospital: activeElder.primaryHospital || '尚未設定主要就診醫院',
+    nextDate: defaultRefillDate(),
+    remainingCount: 3,
+  };
+  const waterCups =
+    activeData.waterDate === todayKey && typeof activeData.waterCups === 'number'
+      ? activeData.waterCups
+      : 0;
+  const todayFeeling =
+    activeData.feelingDate === todayKey ? activeData.todayFeeling || '' : '';
+  const brainCorrectCount =
+    typeof activeData.brainCorrectCount === 'number' ? activeData.brainCorrectCount : 0;
+
+  const updateActiveElderField = (field, updater, extraFields = {}) => {
+    const targetId = activeElder.id;
+    setElderDataMap((prev) => {
+      const current =
+        prev[targetId] ||
+        (targetId === ELDER_PROFILE.id
+          ? createDefaultElderData(todayKey)
+          : createEmptyElderData(todayKey, activeElder.primaryHospital));
+      const nextVal =
+        typeof updater === 'function' ? updater(current[field]) : updater;
+      return {
+        ...prev,
+        [targetId]: {
+          ...current,
+          [field]: nextVal,
+          ...extraFields,
+        },
+      };
+    });
+  };
+
+  const setMedications = (u) => updateActiveElderField('medications', u);
+  const setVitals = (u) => updateActiveElderField('vitals', u);
+  const setSchedules = (u) => updateActiveElderField('schedules', u);
+  const setCareLogs = (u) => updateActiveElderField('careLogs', u);
+  const setMemoryNotes = (u) => updateActiveElderField('memoryNotes', u);
+  const setDoctorQuestions = (u) => updateActiveElderField('doctorQuestions', u);
+  const setRefillInfo = (u) => updateActiveElderField('refillInfo', u);
+  const setWaterCups = (u) =>
+    updateActiveElderField('waterCups', u, { waterDate: todayKey });
+  const setTodayFeeling = (u) =>
+    updateActiveElderField('todayFeeling', u, { feelingDate: todayKey });
+  const setBrainCorrectCount = (u) => updateActiveElderField('brainCorrectCount', u);
 
   const [showEmergency, setShowEmergency] = useState(false);
   const [showAddElder, setShowAddElder] = useState(false);
@@ -230,21 +342,10 @@ export default function App() {
           colorTheme,
           cvdMode,
           speechRate,
-          waterDate: todayKey,
-          waterCups,
-          feelingDate: todayKey,
-          todayFeeling,
-          brainCorrectCount,
           userRole,
           elders,
           activeElderId,
-          medications,
-          vitals,
-          schedules,
-          careLogs,
-          memoryNotes,
-          doctorQuestions,
-          refillInfo,
+          elderDataMap,
         })
       );
     } catch {
@@ -255,20 +356,10 @@ export default function App() {
     colorTheme,
     cvdMode,
     speechRate,
-    todayKey,
-    waterCups,
-    todayFeeling,
-    brainCorrectCount,
     userRole,
     elders,
     activeElderId,
-    medications,
-    vitals,
-    schedules,
-    careLogs,
-    memoryNotes,
-    doctorQuestions,
-    refillInfo,
+    elderDataMap,
   ]);
 
   const handleSpeak = (text) => {
@@ -414,16 +505,24 @@ export default function App() {
   const handleAddElder = (newElder) => {
     const enriched = {
       ...newElder,
-      emergencyContacts: activeElder.emergencyContacts.map((c) => ({ ...c })),
+      emergencyContacts: Array.isArray(newElder.emergencyContacts)
+        ? newElder.emergencyContacts
+        : [],
     };
     setElders((prev) => [...prev, enriched]);
+    setElderDataMap((prev) => ({
+      ...prev,
+      [enriched.id]: createEmptyElderData(todayKey, enriched.primaryHospital),
+    }));
     setActiveElderId(enriched.id);
+    setMascotPopup(null);
     triggerFabHearts();
-    showToast(`已新增守護對象：${enriched.name}，並已切換為目前檔案 ♥`);
+    showToast(`已建立獨立個案「${enriched.name}」，所有紀錄皆與其他個案分開 ♥`);
   };
 
   const handleSelectElder = (id) => {
     setActiveElderId(id);
+    setMascotPopup(null);
     const found = elders.find((e) => e.id === id);
     if (found) {
       showToast(`已切換守護對象：${found.name}`);
@@ -439,14 +538,13 @@ export default function App() {
       )
     );
     triggerFabHearts();
-    showToast(`已新增家人聯絡人：${contact.name} ♥`);
+    showToast(`已新增「${activeElder.nickname}」的家人聯絡人：${contact.name} ♥`);
   };
 
   const handleDeleteFamilyContact = (contactId) => {
     setElders((prev) =>
       prev.map((e) => {
         if (e.id !== activeElder.id) return e;
-        if (e.emergencyContacts.length <= 1) return e;
         return {
           ...e,
           emergencyContacts: e.emergencyContacts.filter((c) => c.id !== contactId),
@@ -459,14 +557,9 @@ export default function App() {
   const handleResetAllDemoData = () => {
     setElders([ELDER_PROFILE]);
     setActiveElderId(ELDER_PROFILE.id);
-    setMedications(INITIAL_MEDICATIONS);
-    setVitals(INITIAL_VITALS);
-    setSchedules(INITIAL_SCHEDULES);
-    setCareLogs(INITIAL_CARE_LOGS);
-    setMemoryNotes(INITIAL_MEMORY_NOTES);
-    setDoctorQuestions(INITIAL_DOCTOR_QUESTIONS);
-    setTodayFeeling('');
-    setBrainCorrectCount(0);
+    setElderDataMap({
+      [ELDER_PROFILE.id]: createDefaultElderData(todayKey),
+    });
     localStorage.removeItem(STORAGE_KEY);
     showToast('已還原為系統預設展示資料');
   };
@@ -535,13 +628,7 @@ export default function App() {
       exportedAt: new Date().toISOString(),
       elders,
       activeElderId,
-      medications,
-      vitals,
-      schedules,
-      careLogs,
-      memoryNotes,
-      doctorQuestions,
-      refillInfo,
+      elderDataMap,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -560,13 +647,17 @@ export default function App() {
       setElders(data.elders);
       setActiveElderId(data.activeElderId || data.elders[0].id);
     }
-    if (Array.isArray(data.medications)) setMedications(data.medications);
-    if (Array.isArray(data.vitals)) setVitals(data.vitals);
-    if (Array.isArray(data.schedules)) setSchedules(data.schedules);
-    if (Array.isArray(data.careLogs)) setCareLogs(data.careLogs);
-    if (Array.isArray(data.memoryNotes)) setMemoryNotes(data.memoryNotes);
-    if (Array.isArray(data.doctorQuestions)) setDoctorQuestions(data.doctorQuestions);
-    if (data.refillInfo) setRefillInfo(data.refillInfo);
+    if (data.elderDataMap && typeof data.elderDataMap === 'object') {
+      setElderDataMap(data.elderDataMap);
+    } else {
+      if (Array.isArray(data.medications)) setMedications(data.medications);
+      if (Array.isArray(data.vitals)) setVitals(data.vitals);
+      if (Array.isArray(data.schedules)) setSchedules(data.schedules);
+      if (Array.isArray(data.careLogs)) setCareLogs(data.careLogs);
+      if (Array.isArray(data.memoryNotes)) setMemoryNotes(data.memoryNotes);
+      if (Array.isArray(data.doctorQuestions)) setDoctorQuestions(data.doctorQuestions);
+      if (data.refillInfo) setRefillInfo(data.refillInfo);
+    }
     triggerFabHearts();
     showToast('已成功匯入並還原所有照護資料！');
   };
@@ -703,6 +794,7 @@ export default function App() {
         <main className="main-content">
           {activeTab === 'dashboard' && (
             <DashboardView
+              key={activeElder.id}
               elder={activeElder}
               elders={elders}
               activeElderId={activeElder.id}
@@ -728,6 +820,7 @@ export default function App() {
 
           {activeTab === 'meds' && (
             <MedicationView
+              key={activeElder.id}
               elder={activeElder}
               medications={medications}
               refillInfo={refillInfo}
@@ -755,6 +848,7 @@ export default function App() {
 
           {activeTab === 'vitals' && (
             <VitalsView
+              key={activeElder.id}
               elder={activeElder}
               vitals={vitals}
               doctorQuestions={doctorQuestions}
@@ -775,6 +869,7 @@ export default function App() {
 
           {activeTab === 'wellness' && (
             <WellnessView
+              key={activeElder.id}
               elder={activeElder}
               brainCorrectCount={brainCorrectCount}
               onBrainQuizCorrect={() => {
@@ -787,6 +882,7 @@ export default function App() {
 
           {activeTab === 'tools' && (
             <SeniorToolsView
+              key={activeElder.id}
               memoryNotes={memoryNotes}
               onAddMemoryNote={(note) =>
                 setMemoryNotes((prev) => [{ ...note, id: `m-${Date.now()}` }, ...prev])
@@ -801,6 +897,7 @@ export default function App() {
 
           {activeTab === 'logs' && (
             <CareLogView
+              key={activeElder.id}
               elder={activeElder}
               medications={medications}
               vitals={vitals}
