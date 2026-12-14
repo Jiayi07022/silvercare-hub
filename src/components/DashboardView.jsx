@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Activity,
   CalendarClock,
@@ -9,14 +9,16 @@ import {
   MapPin,
   Phone,
   Pill,
+  ShieldPlus,
   Sparkles,
+  Trash2,
   UserPlus,
-  Users,
   Volume2,
 } from 'lucide-react';
 import { evaluateBloodPressure, evaluateGlucose, getMedAdherence } from '../utils/healthHelpers';
 import VitalsChart from './VitalsChart';
 import PillGraphic from './PillGraphic';
+import AddFamilyForm from './AddFamilyForm';
 
 function getTimeGreeting() {
   const hour = new Date().getHours();
@@ -28,6 +30,12 @@ function getTimeGreeting() {
 
 export default function DashboardView({
   elder,
+  elders = [],
+  activeElderId,
+  onSelectElder,
+  onOpenAddElder,
+  onAddFamilyContact,
+  onDeleteFamilyContact,
   userRole,
   medications,
   vitals,
@@ -41,9 +49,8 @@ export default function DashboardView({
   onToggleMed,
   onNavigate,
   onSpeakText,
-  onOpenAddElder,
-  onOpenAddFamily,
 }) {
+  const [showAddFamily, setShowAddFamily] = useState(false);
   const adherence = getMedAdherence(medications);
   const latestVital = vitals[vitals.length - 1];
   const bpEval = latestVital ? evaluateBloodPressure(latestVital.systolic, latestVital.diastolic) : null;
@@ -316,32 +323,65 @@ export default function DashboardView({
               <Phone size={22} color="var(--brand-primary)" />
               一鍵打給家人（常用聯絡電話）
             </h2>
-            {onOpenAddFamily && (
+            {onAddFamilyContact && (
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '40px', padding: '0.35rem 0.85rem', fontSize: '0.88rem' }}
-                onClick={onOpenAddFamily}
+                className="btn btn-primary"
+                style={{ minHeight: '38px', padding: '0.35rem 0.85rem', fontSize: '0.88rem' }}
+                onClick={() => setShowAddFamily((prev) => !prev)}
               >
-                <Users size={16} />
-                + 新增家人
+                <UserPlus size={18} />
+                {showAddFamily ? '收起表單' : '新增家人'}
               </button>
             )}
           </div>
+
+          {showAddFamily && onAddFamilyContact && (
+            <AddFamilyForm
+              onAddFamily={(contact) => {
+                onAddFamilyContact(contact);
+                setShowAddFamily(false);
+              }}
+              onCancel={() => setShowAddFamily(false)}
+            />
+          )}
+
           <div className="grid-3">
-            {(elder.emergencyContacts || []).map((contact) => (
-              <a
+            {elder.emergencyContacts.map((contact) => (
+              <div
                 key={contact.id}
-                href={`tel:${contact.phone.replace(/-/g, '')}`}
-                className="btn btn-secondary"
-                style={{ minHeight: '56px', justifyContent: 'flex-start', padding: '0.75rem 1rem' }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                }}
               >
-                <Phone size={20} color="var(--brand-primary)" />
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontWeight: 800 }}>{contact.name}</div>
-                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{contact.phone}</div>
-                </div>
-              </a>
+                <a
+                  href={`tel:${contact.phone.replace(/-/g, '')}`}
+                  className="btn btn-secondary"
+                  style={{ minHeight: '56px', justifyContent: 'flex-start', padding: '0.75rem 1rem', flex: 1 }}
+                >
+                  <Phone size={20} color="var(--brand-primary)" />
+                  <div style={{ textAlign: 'left' }}>
+                    <div style={{ fontWeight: 800 }}>{contact.name}</div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                      {contact.relation} ・ {contact.phone}
+                    </div>
+                  </div>
+                </a>
+                {onDeleteFamilyContact && elder.emergencyContacts.length > 1 && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ minHeight: '56px', padding: '0 0.65rem' }}
+                    onClick={() => onDeleteFamilyContact(contact.id)}
+                    aria-label={`移除 ${contact.name}`}
+                    title="移除此聯絡人"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                )}
+              </div>
             ))}
           </div>
         </section>
@@ -354,9 +394,26 @@ export default function DashboardView({
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       <section className="card" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
         <div>
-          <div style={{ fontSize: '0.86rem', color: 'var(--brand-primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+          <div style={{ fontSize: '0.86rem', color: 'var(--brand-primary)', fontWeight: 700, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
             <Sparkles size={16} />
-            家屬遠距照護總覽 ・ 被照顧者：{elder.name}（{elder.age} 歲）
+            <span>家屬遠距照護總覽 ・ 守護對象：</span>
+            {elders.length > 1 && onSelectElder ? (
+              <select
+                aria-label="切換守護對象"
+                className="select"
+                style={{ width: 'auto', minHeight: '32px', padding: '0.15rem 0.6rem', fontSize: '0.85rem', fontWeight: 700 }}
+                value={activeElderId}
+                onChange={(e) => onSelectElder(e.target.value)}
+              >
+                {elders.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}（{item.age} 歲）
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span>{elder.name}（{elder.age} 歲）</span>
+            )}
           </div>
           <h1 style={{ margin: '0.25rem 0 0', fontSize: '1.45rem', fontWeight: 800 }}>
             {greeting}！今日健康與照護守護狀況一覽
@@ -365,14 +422,8 @@ export default function DashboardView({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           {onOpenAddElder && (
             <button type="button" className="btn btn-secondary" onClick={onOpenAddElder}>
-              <UserPlus size={18} />
+              <ShieldPlus size={18} />
               新增守護對象
-            </button>
-          )}
-          {onOpenAddFamily && (
-            <button type="button" className="btn btn-secondary" onClick={onOpenAddFamily}>
-              <Users size={18} />
-              新增家人
             </button>
           )}
           <button type="button" className="btn btn-secondary" onClick={speakDailyBrief}>
@@ -549,6 +600,69 @@ export default function DashboardView({
           )}
         </section>
       </div>
+
+      {/* 常用家人與緊急聯絡人 */}
+      <section className="card">
+        <div className="card-header" style={{ marginBottom: '0.85rem' }}>
+          <h2 className="card-title">
+            <Phone size={20} color="var(--brand-primary)" />
+            家人與照護聯絡人
+          </h2>
+          {onAddFamilyContact && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ minHeight: '36px', padding: '0.3rem 0.8rem', fontSize: '0.85rem' }}
+              onClick={() => setShowAddFamily((prev) => !prev)}
+            >
+              <UserPlus size={16} />
+              {showAddFamily ? '收起表單' : '新增家人'}
+            </button>
+          )}
+        </div>
+
+        {showAddFamily && onAddFamilyContact && (
+          <AddFamilyForm
+            onAddFamily={(contact) => {
+              onAddFamilyContact(contact);
+              setShowAddFamily(false);
+            }}
+            onCancel={() => setShowAddFamily(false)}
+          />
+        )}
+
+        <div className="grid-3">
+          {elder.emergencyContacts.map((contact) => (
+            <div key={contact.id} style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+              <a
+                href={`tel:${contact.phone.replace(/-/g, '')}`}
+                className="btn btn-secondary"
+                style={{ minHeight: '54px', justifyContent: 'flex-start', padding: '0.65rem 0.9rem', flex: 1 }}
+              >
+                <Phone size={18} color="var(--brand-primary)" />
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontWeight: 700 }}>{contact.name}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                    {contact.relation} ・ {contact.phone}
+                  </div>
+                </div>
+              </a>
+              {onDeleteFamilyContact && elder.emergencyContacts.length > 1 && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: '54px', padding: '0 0.6rem' }}
+                  onClick={() => onDeleteFamilyContact(contact.id)}
+                  aria-label={`移除 ${contact.name}`}
+                  title="移除此聯絡人"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

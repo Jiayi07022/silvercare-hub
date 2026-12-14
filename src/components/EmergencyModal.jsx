@@ -1,8 +1,16 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Phone, ShieldAlert, UserPlus, X } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Phone, ShieldAlert, Trash2, UserPlus, X } from 'lucide-react';
+import AddFamilyForm from './AddFamilyForm';
 
-export default function EmergencyModal({ elder, onClose, onSendEmergencyLog, onOpenAddFamily }) {
+export default function EmergencyModal({
+  elder,
+  onClose,
+  onSendEmergencyLog,
+  onAddFamilyContact,
+  onDeleteFamilyContact,
+}) {
   const [alertSent, setAlertSent] = useState(false);
+  const [showAddFamily, setShowAddFamily] = useState(false);
 
   const handleDispatchAlert = () => {
     setAlertSent(true);
@@ -35,7 +43,7 @@ export default function EmergencyModal({ elder, onClose, onSendEmergencyLog, onO
           {alertSent ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontWeight: 700, color: 'var(--status-good)' }}>
               <CheckCircle2 size={22} />
-              已模擬發送「緊急求助定位通知」給主要聯絡人（{elder.emergencyContacts?.[0]?.name || '家屬聯絡人'}），並寫入照護日誌！
+              已模擬發送「緊急求助定位通知」給主要聯絡人（{elder.emergencyContacts[0]?.name || '家屬聯絡人'}），並寫入照護日誌！
             </div>
           ) : (
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
@@ -77,36 +85,44 @@ export default function EmergencyModal({ elder, onClose, onSendEmergencyLog, onO
             <div><strong>主要就診醫院：</strong>{elder.primaryHospital}</div>
             <div>
               <strong>慢性病史：</strong>
-              {elder.chronicConditions?.length ? elder.chronicConditions.join('、') : '無特殊慢性病史'}
+              {elder.chronicConditions.join('、')}
             </div>
             <div style={{ color: 'var(--status-danger)', fontWeight: 700 }}>
               <strong>藥物／食物過敏：</strong>
-              {elder.allergies?.length ? elder.allergies.join('、') : '無已知過敏'}
+              {elder.allergies && elder.allergies.length > 0 ? elder.allergies.join('、') : '目前無過敏紀錄'}
             </div>
           </div>
         </div>
 
         {/* 家屬緊急聯絡人 */}
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', marginBottom: '0.65rem' }}>
             <h3 style={{ margin: 0, fontSize: '1rem' }}>家屬與照護團隊聯絡</h3>
-            {onOpenAddFamily && (
+            {onAddFamilyContact && (
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '36px', padding: '0.25rem 0.7rem', fontSize: '0.84rem' }}
-                onClick={() => {
-                  onClose();
-                  onOpenAddFamily();
-                }}
+                className="btn btn-primary"
+                style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.85rem' }}
+                onClick={() => setShowAddFamily((prev) => !prev)}
               >
-                <UserPlus size={15} />
-                新增家人
+                <UserPlus size={16} />
+                {showAddFamily ? '收起表單' : '新增家人'}
               </button>
             )}
           </div>
+
+          {showAddFamily && onAddFamilyContact && (
+            <AddFamilyForm
+              onAddFamily={(contact) => {
+                onAddFamilyContact(contact);
+                setShowAddFamily(false);
+              }}
+              onCancel={() => setShowAddFamily(false)}
+            />
+          )}
+
           <div style={{ display: 'grid', gap: '0.55rem' }}>
-            {(elder.emergencyContacts || []).map((contact) => (
+            {elder.emergencyContacts.map((contact) => (
               <div
                 key={contact.id}
                 style={{
@@ -126,10 +142,24 @@ export default function EmergencyModal({ elder, onClose, onSendEmergencyLog, onO
                     {contact.relation} ・ {contact.phone}
                   </div>
                 </div>
-                <a href={`tel:${contact.phone.replace(/-/g, '')}`} className="btn btn-secondary">
-                  <Phone size={16} />
-                  撥打
-                </a>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                  <a href={`tel:${contact.phone.replace(/-/g, '')}`} className="btn btn-secondary">
+                    <Phone size={16} />
+                    撥打
+                  </a>
+                  {onDeleteFamilyContact && elder.emergencyContacts.length > 1 && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '0.45rem 0.55rem' }}
+                      onClick={() => onDeleteFamilyContact(contact.id)}
+                      aria-label={`移除 ${contact.name}`}
+                      title="移除此聯絡人"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>

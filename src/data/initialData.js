@@ -1,6 +1,7 @@
 // 預設範例資料：提供立即可展示的銀髮照護情境（可於系統內隨時重置或清除）
 
 export const ELDER_PROFILE = {
+  id: 'elder-default',
   name: '陳美惠',
   nickname: '美惠奶奶',
   age: 78,

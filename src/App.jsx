@@ -6,9 +6,8 @@ import {
   HeartPulse,
   Home,
   Pill,
+  Plus,
   ShieldCheck,
-  UserPlus,
-  Users,
   Wrench,
 } from 'lucide-react';
 import {
@@ -26,8 +25,8 @@ import WellnessView from './components/WellnessView';
 import SeniorToolsView from './components/SeniorToolsView';
 import CareLogView from './components/CareLogView';
 import EmergencyModal from './components/EmergencyModal';
+import AddElderModal from './components/AddElderModal';
 import VoiceAssistantModal from './components/VoiceAssistantModal';
-import ProfileManageModal from './components/ProfileManageModal';
 import SplashScreen from './components/SplashScreen';
 import MascotCompanion from './components/MascotCompanion';
 import BackToTopButton from './components/BackToTopButton';
@@ -35,7 +34,6 @@ import { detectVitalAnomaly, getMedAdherence } from './utils/healthHelpers';
 import { speakText, stopSpeaking } from './utils/speech';
 
 const STORAGE_KEY = 'silvercare_hub_state_v2';
-const DEFAULT_ELDERS = [{ id: 'elder-default', ...ELDER_PROFILE }];
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home },
@@ -114,11 +112,6 @@ export default function App() {
     saved?.waterDate === todayKey && typeof saved?.waterCups === 'number' ? saved.waterCups : 3
   );
 
-  const [elders, setElders] = useState(saved?.elders?.length ? saved.elders : DEFAULT_ELDERS);
-  const [activeElderId, setActiveElderId] = useState(saved?.activeElderId || 'elder-default');
-  const activeElder = elders.find((e) => e.id === activeElderId) || elders[0];
-  const [profileModalTab, setProfileModalTab] = useState(null);
-
   const [medications, setMedications] = useState(saved?.medications || INITIAL_MEDICATIONS);
   const [vitals, setVitals] = useState(saved?.vitals || INITIAL_VITALS);
   const [schedules, setSchedules] = useState(saved?.schedules || INITIAL_SCHEDULES);
@@ -139,7 +132,26 @@ export default function App() {
     typeof saved?.brainCorrectCount === 'number' ? saved.brainCorrectCount : 0
   );
 
+  const [elders, setElders] = useState(() => {
+    if (Array.isArray(saved?.elders) && saved.elders.length > 0) {
+      return saved.elders.map((e, idx) => ({
+        ...e,
+        id: e.id || `elder-${idx + 1}`,
+        emergencyContacts:
+          Array.isArray(e.emergencyContacts) && e.emergencyContacts.length > 0
+            ? e.emergencyContacts
+            : ELDER_PROFILE.emergencyContacts,
+      }));
+    }
+    return [ELDER_PROFILE];
+  });
+  const [activeElderId, setActiveElderId] = useState(
+    saved?.activeElderId || ELDER_PROFILE.id
+  );
+  const activeElder = elders.find((e) => e.id === activeElderId) || elders[0];
+
   const [showEmergency, setShowEmergency] = useState(false);
+  const [showAddElder, setShowAddElder] = useState(false);
   const [showVoiceAssistant, setShowVoiceAssistant] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [mascotPopup, setMascotPopup] = useState(null);
@@ -393,36 +405,48 @@ export default function App() {
         mood: '緊急求助',
         appetite: '待確認',
         sleep: '待確認',
-        note: `長輩端觸發緊急 SOS 求助通知，系統已模擬發送警示與醫療識別卡給主要聯絡人（${activeElder.emergencyContacts?.[0]?.name || '家屬聯絡人'}）。`,
+        note: `長輩端觸發緊急 SOS 求助通知，系統已模擬發送警示與醫療識別卡給主要聯絡人（${activeElder.emergencyContacts[0]?.name || '家屬聯絡人'}）。`,
       },
       ...prev,
     ]);
   };
 
   const handleAddElder = (newElder) => {
-    setElders((prev) => [...prev, newElder]);
-    setActiveElderId(newElder.id);
+    const enriched = {
+      ...newElder,
+      emergencyContacts: activeElder.emergencyContacts.map((c) => ({ ...c })),
+    };
+    setElders((prev) => [...prev, enriched]);
+    setActiveElderId(enriched.id);
     triggerFabHearts();
-    showToast(`已新增並切換守護對象：${newElder.name}`);
+    showToast(`已新增守護對象：${enriched.name}，並已切換為目前檔案 ♥`);
+  };
+
+  const handleSelectElder = (id) => {
+    setActiveElderId(id);
+    const found = elders.find((e) => e.id === id);
+    if (found) {
+      showToast(`已切換守護對象：${found.name}`);
+    }
   };
 
   const handleAddFamilyContact = (contact) => {
     setElders((prev) =>
       prev.map((e) =>
         e.id === activeElder.id
-          ? { ...e, emergencyContacts: [...(e.emergencyContacts || []), contact] }
+          ? { ...e, emergencyContacts: [...e.emergencyContacts, contact] }
           : e
       )
     );
     triggerFabHearts();
-    showToast(`已新增家人聯絡人：${contact.name}`);
+    showToast(`已新增家人聯絡人：${contact.name} ♥`);
   };
 
   const handleDeleteFamilyContact = (contactId) => {
     setElders((prev) =>
       prev.map((e) => {
         if (e.id !== activeElder.id) return e;
-        if ((e.emergencyContacts || []).length <= 1) return e;
+        if (e.emergencyContacts.length <= 1) return e;
         return {
           ...e,
           emergencyContacts: e.emergencyContacts.filter((c) => c.id !== contactId),
@@ -433,8 +457,8 @@ export default function App() {
   };
 
   const handleResetAllDemoData = () => {
-    setElders(DEFAULT_ELDERS);
-    setActiveElderId('elder-default');
+    setElders([ELDER_PROFILE]);
+    setActiveElderId(ELDER_PROFILE.id);
     setMedications(INITIAL_MEDICATIONS);
     setVitals(INITIAL_VITALS);
     setSchedules(INITIAL_SCHEDULES);
@@ -534,7 +558,7 @@ export default function App() {
   const handleImportBackupJson = (data) => {
     if (Array.isArray(data.elders) && data.elders.length > 0) {
       setElders(data.elders);
-      if (data.activeElderId) setActiveElderId(data.activeElderId);
+      setActiveElderId(data.activeElderId || data.elders[0].id);
     }
     if (Array.isArray(data.medications)) setMedications(data.medications);
     if (Array.isArray(data.vitals)) setVitals(data.vitals);
@@ -612,31 +636,34 @@ export default function App() {
                 <ShieldCheck size={20} />
                 守護對象檔案
               </div>
-              {elders.length > 1 && (
-                <span className="tag" style={{ fontSize: '0.72rem', padding: '0.1rem 0.45rem' }}>
-                  共 {elders.length} 位
-                </span>
-              )}
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ minHeight: '30px', padding: '0.15rem 0.55rem', fontSize: '0.78rem', gap: '0.2rem' }}
+                onClick={() => setShowAddElder(true)}
+                aria-label="新增守護對象"
+              >
+                <Plus size={14} />
+                新增
+              </button>
             </div>
 
             {elders.length > 1 && (
-              <select
-                className="select"
-                aria-label="切換守護對象"
-                value={activeElder.id}
-                onChange={(e) => {
-                  setActiveElderId(e.target.value);
-                  const chosen = elders.find((el) => el.id === e.target.value);
-                  if (chosen) showToast(`已切換守護對象：${chosen.name}`);
-                }}
-                style={{ marginTop: '0.5rem', minHeight: '36px', padding: '0.25rem 0.5rem', fontSize: '0.88rem' }}
-              >
-                {elders.map((el) => (
-                  <option key={el.id} value={el.id}>
-                    {el.name}（{el.age} 歲）
-                  </option>
-                ))}
-              </select>
+              <div style={{ marginTop: '0.5rem' }}>
+                <select
+                  aria-label="切換守護對象"
+                  className="select"
+                  style={{ minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.84rem', fontWeight: 700 }}
+                  value={activeElder.id}
+                  onChange={(e) => handleSelectElder(e.target.value)}
+                >
+                  {elders.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.name}（{item.age} 歲）
+                    </option>
+                  ))}
+                </select>
+              </div>
             )}
 
             <div style={{ marginTop: '0.45rem', fontSize: '1.1rem', fontWeight: 800 }}>
@@ -646,31 +673,11 @@ export default function App() {
               {activeElder.residence} ・ 血型 {activeElder.bloodType}
             </div>
             <div className="tag-list" style={{ marginTop: '0.6rem' }}>
-              {(activeElder.chronicConditions || []).slice(0, 2).map((c) => (
+              {activeElder.chronicConditions.slice(0, 2).map((c) => (
                 <span key={c} className="tag">
                   {c.split('（')[0]}
                 </span>
               ))}
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.4rem', marginTop: '0.75rem' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '36px', padding: '0.25rem 0.45rem', fontSize: '0.8rem' }}
-                onClick={() => setProfileModalTab('elder')}
-              >
-                <UserPlus size={14} />
-                新增對象
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '36px', padding: '0.25rem 0.45rem', fontSize: '0.8rem' }}
-                onClick={() => setProfileModalTab('family')}
-              >
-                <Users size={14} />
-                新增家人
-              </button>
             </div>
           </div>
 
@@ -697,6 +704,12 @@ export default function App() {
           {activeTab === 'dashboard' && (
             <DashboardView
               elder={activeElder}
+              elders={elders}
+              activeElderId={activeElder.id}
+              onSelectElder={handleSelectElder}
+              onOpenAddElder={() => setShowAddElder(true)}
+              onAddFamilyContact={handleAddFamilyContact}
+              onDeleteFamilyContact={handleDeleteFamilyContact}
               userRole={userRole}
               medications={medications}
               vitals={vitals}
@@ -710,8 +723,6 @@ export default function App() {
               onToggleMed={handleToggleMed}
               onNavigate={setActiveTab}
               onSpeakText={handleSpeak}
-              onOpenAddElder={() => setProfileModalTab('elder')}
-              onOpenAddFamily={() => setProfileModalTab('family')}
             />
           )}
 
@@ -858,6 +869,13 @@ export default function App() {
         />
       )}
 
+      {showAddElder && (
+        <AddElderModal
+          onClose={() => setShowAddElder(false)}
+          onAddElder={handleAddElder}
+        />
+      )}
+
       {showVoiceAssistant && (
         <VoiceAssistantModal
           stateBundle={{
@@ -889,18 +907,8 @@ export default function App() {
           elder={activeElder}
           onClose={() => setShowEmergency(false)}
           onSendEmergencyLog={handleSendEmergencyLog}
-          onOpenAddFamily={() => setProfileModalTab('family')}
-        />
-      )}
-
-      {profileModalTab && (
-        <ProfileManageModal
-          initialTab={profileModalTab}
-          activeElder={activeElder}
-          onAddElder={handleAddElder}
           onAddFamilyContact={handleAddFamilyContact}
           onDeleteFamilyContact={handleDeleteFamilyContact}
-          onClose={() => setProfileModalTab(null)}
         />
       )}
 

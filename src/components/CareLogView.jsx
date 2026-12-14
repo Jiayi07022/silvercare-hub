@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ClipboardList, Copy, Download, Info, Presentation, RotateCcw, Send, Upload, X } from 'lucide-react';
 import { buildFamilyLineSummary } from '../utils/healthHelpers';
 
@@ -16,13 +16,25 @@ export default function CareLogView({
   onNotify,
 }) {
   const [showPresentationModal, setShowPresentationModal] = useState(false);
+  const authorOptions = Array.from(
+    new Set([
+      ...(elder?.emergencyContacts || []).map((c) => c.name),
+      `${elder?.nickname || '長輩'}本人`,
+    ])
+  );
   const [form, setForm] = useState({
-    author: '林志明（長子）',
+    author: authorOptions[0] || '家屬聯絡人',
     mood: '良好',
     appetite: '正常',
     sleep: '睡足 7 小時',
     note: '',
   });
+
+  useEffect(() => {
+    if (authorOptions.length > 0 && !authorOptions.includes(form.author)) {
+      setForm((prev) => ({ ...prev, author: authorOptions[0] }));
+    }
+  }, [elder]);
 
   const handleImportFile = (e) => {
     const file = e.target.files?.[0];
@@ -125,10 +137,11 @@ export default function CareLogView({
                   value={form.author}
                   onChange={(e) => setForm((p) => ({ ...p, author: e.target.value }))}
                 >
-                  <option value="林志明（長子）">林志明（長子）</option>
-                  <option value="林淑芬（次女）">林淑芬（次女）</option>
-                  <option value="王護理師（居服員）">王護理師（居服員）</option>
-                  <option value="美惠奶奶本人">美惠奶奶本人</option>
+                  {authorOptions.map((opt) => (
+                    <option key={opt} value={opt}>
+                      {opt}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="field">
