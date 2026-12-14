@@ -10,6 +10,8 @@ import {
   Phone,
   Pill,
   Sparkles,
+  UserPlus,
+  Users,
   Volume2,
 } from 'lucide-react';
 import { evaluateBloodPressure, evaluateGlucose, getMedAdherence } from '../utils/healthHelpers';
@@ -39,6 +41,8 @@ export default function DashboardView({
   onToggleMed,
   onNavigate,
   onSpeakText,
+  onOpenAddElder,
+  onOpenAddFamily,
 }) {
   const adherence = getMedAdherence(medications);
   const latestVital = vitals[vitals.length - 1];
@@ -307,12 +311,25 @@ export default function DashboardView({
         )}
 
         <section className="card">
-          <h2 className="card-title" style={{ marginBottom: '0.85rem' }}>
-            <Phone size={22} color="var(--brand-primary)" />
-            一鍵打給家人（常用聯絡電話）
-          </h2>
+          <div className="card-header" style={{ marginBottom: '0.85rem' }}>
+            <h2 className="card-title">
+              <Phone size={22} color="var(--brand-primary)" />
+              一鍵打給家人（常用聯絡電話）
+            </h2>
+            {onOpenAddFamily && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ minHeight: '40px', padding: '0.35rem 0.85rem', fontSize: '0.88rem' }}
+                onClick={onOpenAddFamily}
+              >
+                <Users size={16} />
+                + 新增家人
+              </button>
+            )}
+          </div>
           <div className="grid-3">
-            {elder.emergencyContacts.map((contact) => (
+            {(elder.emergencyContacts || []).map((contact) => (
               <a
                 key={contact.id}
                 href={`tel:${contact.phone.replace(/-/g, '')}`}
@@ -346,6 +363,18 @@ export default function DashboardView({
           </h1>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          {onOpenAddElder && (
+            <button type="button" className="btn btn-secondary" onClick={onOpenAddElder}>
+              <UserPlus size={18} />
+              新增守護對象
+            </button>
+          )}
+          {onOpenAddFamily && (
+            <button type="button" className="btn btn-secondary" onClick={onOpenAddFamily}>
+              <Users size={18} />
+              新增家人
+            </button>
+          )}
           <button type="button" className="btn btn-secondary" onClick={speakDailyBrief}>
             <Volume2 size={18} />
             語音摘要
