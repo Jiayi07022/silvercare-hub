@@ -73,7 +73,13 @@ export default function App() {
   const [fontSize, setFontSize] = useState(saved?.fontSize || 'normal');
   const [colorTheme, setColorTheme] = useState(saved?.colorTheme || 'pink-blossom');
   const [cvdMode, setCvdMode] = useState(saved?.cvdMode || 'none');
+  const [speechRate, setSpeechRate] = useState(saved?.speechRate || 0.92);
   const [userRole, setUserRole] = useState(saved?.userRole || 'caregiver');
+
+  const todayKey = new Date().toISOString().split('T')[0];
+  const [waterCups, setWaterCups] = useState(
+    saved?.waterDate === todayKey && typeof saved?.waterCups === 'number' ? saved.waterCups : 3
+  );
 
   const [medications, setMedications] = useState(saved?.medications || INITIAL_MEDICATIONS);
   const [vitals, setVitals] = useState(saved?.vitals || INITIAL_VITALS);
@@ -83,6 +89,7 @@ export default function App() {
   const [showEmergency, setShowEmergency] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [mascotPopup, setMascotPopup] = useState(null);
+  const [fabHearts, setFabHearts] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
@@ -151,6 +158,9 @@ export default function App() {
           fontSize,
           colorTheme,
           cvdMode,
+          speechRate,
+          waterDate: todayKey,
+          waterCups,
           userRole,
           medications,
           vitals,
@@ -161,10 +171,11 @@ export default function App() {
     } catch {
       // ignore quota errors
     }
-  }, [fontSize, colorTheme, cvdMode, userRole, medications, vitals, schedules, careLogs]);
+  }, [fontSize, colorTheme, cvdMode, speechRate, todayKey, waterCups, userRole, medications, vitals, schedules, careLogs]);
 
   const handleSpeak = (text) => {
     const ok = speakText(text, {
+      rate: speechRate,
       onStart: () => setIsSpeaking(true),
       onEnd: () => setIsSpeaking(false),
       onError: (err) => {
@@ -311,10 +322,39 @@ export default function App() {
     showToast('已還原為系統預設展示資料');
   };
 
+  const triggerFabHearts = () => {
+    setFabHearts(true);
+  };
+
+  useEffect(() => {
+    if (!fabHearts) return;
+    const t = setTimeout(() => setFabHearts(false), 1600);
+    return () => clearTimeout(t);
+  }, [fabHearts]);
+
+  const handleCloseMascotPopup = () => {
+    setMascotPopup(null);
+    triggerFabHearts();
+  };
+
+  const handleChangeWater = (nextCups) => {
+    const increased = nextCups > waterCups;
+    setWaterCups(nextCups);
+    if (increased) {
+      triggerFabHearts();
+      showToast(
+        nextCups >= 8
+          ? '太棒了！今日 8 杯溫開水達標 ♥'
+          : `已喝水 ${nextCups} / 8 杯（${nextCups * 250} ml）♥`
+      );
+    }
+  };
+
   const handleResetAccessibility = () => {
     setFontSize('normal');
     setColorTheme('pink-blossom');
     setCvdMode('none');
+    setSpeechRate(0.92);
     showToast('已恢復「櫻花粉」預設視覺設定');
   };
 
@@ -327,6 +367,8 @@ export default function App() {
         setColorTheme={setColorTheme}
         cvdMode={cvdMode}
         setCvdMode={setCvdMode}
+        speechRate={speechRate}
+        setSpeechRate={setSpeechRate}
         userRole={userRole}
         setUserRole={setUserRole}
         isSpeaking={isSpeaking}
@@ -386,6 +428,8 @@ export default function App() {
               vitals={vitals}
               schedules={schedules}
               careLogs={careLogs}
+              waterCups={waterCups}
+              onChangeWater={handleChangeWater}
               onToggleMed={handleToggleMed}
               onNavigate={setActiveTab}
               onSpeakText={handleSpeak}
@@ -472,8 +516,9 @@ export default function App() {
 
       <MascotCompanion
         popup={mascotPopup}
+        fabHearts={fabHearts}
         onOpenManualTip={handleOpenManualMascotTip}
-        onClosePopup={() => setMascotPopup(null)}
+        onClosePopup={handleCloseMascotPopup}
         onSpeak={handleSpeak}
         onOpenEmergency={() => {
           setMascotPopup(null);

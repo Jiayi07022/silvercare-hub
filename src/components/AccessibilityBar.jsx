@@ -42,6 +42,8 @@ export default function AccessibilityBar({
   setColorTheme,
   cvdMode,
   setCvdMode,
+  speechRate,
+  setSpeechRate,
   userRole,
   setUserRole,
   isSpeaking,
@@ -209,7 +211,7 @@ export default function AccessibilityBar({
           </div>
 
           <div className="a11y-drawer-group">
-            <div className="a11y-drawer-label">字體大小（16px – 24px）與快速復原</div>
+            <div className="a11y-drawer-label">字體大小（16px – 24px）、語音速度與復原</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
               {FONT_OPTIONS.map((f) => (
                 <button
@@ -222,6 +224,22 @@ export default function AccessibilityBar({
                   {f.label}
                 </button>
               ))}
+              <button
+                type="button"
+                className={`pill-btn ${speechRate <= 0.8 ? 'active' : ''}`}
+                style={{ border: '1px solid var(--border-strong)', background: speechRate <= 0.8 ? undefined : 'var(--bg-surface)' }}
+                onClick={() => setSpeechRate(0.75)}
+              >
+                語音慢速 0.75x
+              </button>
+              <button
+                type="button"
+                className={`pill-btn ${speechRate > 0.8 ? 'active' : ''}`}
+                style={{ border: '1px solid var(--border-strong)', background: speechRate > 0.8 ? undefined : 'var(--bg-surface)' }}
+                onClick={() => setSpeechRate(0.92)}
+              >
+                語音標準 0.92x
+              </button>
               <button
                 type="button"
                 className="btn btn-secondary"

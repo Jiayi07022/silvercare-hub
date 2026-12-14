@@ -7,6 +7,7 @@ import mascotHead from '../assets/mascot-head.png';
  */
 export default function MascotCompanion({
   popup,
+  fabHearts,
   onOpenManualTip,
   onClosePopup,
   onSpeak,
@@ -98,7 +99,7 @@ export default function MascotCompanion({
                   className="btn btn-primary mascot-mini-btn"
                   onClick={onClosePopup}
                 >
-                  {popup.showHearts ? '謝謝 ♥' : '好喔'}
+                  我知道了
                 </button>
               </div>
             </div>
@@ -133,7 +134,15 @@ export default function MascotCompanion({
           title="點我聽栗嘻嘻說話"
           aria-label="點選開啟栗嘻嘻守護提醒"
         >
-          <div className="mascot-avatar-wrap floating">
+          <div className={`mascot-avatar-wrap ${fabHearts ? 'talking' : 'floating'}`}>
+            {fabHearts && (
+              <div className="mascot-hearts" aria-hidden="true">
+                <span className="heart-particle h1">♥</span>
+                <span className="heart-particle h2">♥</span>
+                <span className="heart-particle h3">♥</span>
+                <span className="heart-particle h4">♥</span>
+              </div>
+            )}
             <img src={mascotHead} alt="漂浮栗嘻嘻公仔大頭" className="mascot-head-img" />
           </div>
           <span className="mascot-fab-pill">栗嘻嘻</span>

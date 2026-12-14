@@ -1207,6 +1207,41 @@ th {
   transform: translateY(-2px);
 }
 
+/* 每日喝水 8 杯打卡網格 */
+.water-cup-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.water-cup-btn {
+  min-height: 46px;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-page);
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.water-cup-btn.filled {
+  background: var(--bg-accent-soft);
+  border-color: var(--brand-primary);
+  color: var(--brand-primary);
+}
+
+.water-cup-btn:active {
+  transform: scale(0.96);
+}
+
+@media (max-width: 640px) {
+  .water-cup-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .mascot-cloud-stage {
   display: flex;
   flex-direction: column;

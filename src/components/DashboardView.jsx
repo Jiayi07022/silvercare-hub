@@ -4,8 +4,10 @@ import {
   CalendarClock,
   CheckCircle2,
   ClipboardList,
+  Droplets,
   HeartPulse,
   MapPin,
+  Phone,
   Pill,
   Sparkles,
   Volume2,
@@ -28,6 +30,8 @@ export default function DashboardView({
   vitals,
   schedules,
   careLogs,
+  waterCups,
+  onChangeWater,
   onToggleMed,
   onNavigate,
   onSpeakText,
@@ -38,7 +42,55 @@ export default function DashboardView({
   const glucoseEval = latestVital ? evaluateGlucose(latestVital.glucose, latestVital.glucoseType) : null;
   const nextMed = medications.find((m) => !m.takenToday);
   const upcomingSchedules = schedules.filter((s) => !s.completed).slice(0, 3);
+  const nextClinic = schedules.find((s) => !s.completed && s.category === '醫療回診');
   const greeting = getTimeGreeting();
+
+  const renderWaterCard = () => (
+    <section className="card" style={{ borderColor: 'var(--brand-primary)' }}>
+      <div className="card-header" style={{ marginBottom: '0.75rem' }}>
+        <h2 className="card-title">
+          <Droplets size={22} color="var(--brand-primary)" />
+          今日喝水打卡（{waterCups} / 8 杯・{waterCups * 250} ml）
+        </h2>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem' }}>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ minHeight: '40px', padding: '0.35rem 0.75rem' }}
+            disabled={waterCups <= 0}
+            onClick={() => onChangeWater(Math.max(0, waterCups - 1))}
+          >
+            -1 杯
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            style={{ minHeight: '40px', padding: '0.35rem 0.95rem' }}
+            onClick={() => onChangeWater(Math.min(8, waterCups + 1))}
+          >
+            +1 喝一杯溫開水
+          </button>
+        </div>
+      </div>
+      <div className="water-cup-grid" role="group" aria-label="今日喝水 8 杯紀錄">
+        {Array.from({ length: 8 }).map((_, idx) => {
+          const filled = idx < waterCups;
+          return (
+            <button
+              key={idx}
+              type="button"
+              className={`water-cup-btn ${filled ? 'filled' : ''}`}
+              onClick={() => onChangeWater(idx + 1 === waterCups ? idx : idx + 1)}
+              aria-pressed={filled}
+              aria-label={`第 ${idx + 1} 杯水${filled ? '（已喝）' : '（未喝）'}`}
+            >
+              💧 {idx + 1}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
 
   const speakDailyBrief = () => {
     const medMsg = nextMed
@@ -161,6 +213,50 @@ export default function DashboardView({
             </div>
           </button>
         </section>
+
+        {/* 喝水打卡 + 下次回診提醒 + 一鍵打給家人 */}
+        {renderWaterCard()}
+
+        {nextClinic && (
+          <section className="card" style={{ background: 'var(--bg-warm-soft)', borderColor: 'var(--brand-secondary)' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--brand-secondary)' }}>
+                  🏥 近期回診提醒：{nextClinic.date} {nextClinic.time}
+                </div>
+                <div style={{ fontSize: '0.95rem', marginTop: '0.2rem' }}>
+                  {nextClinic.title}（{nextClinic.location}）・ 記得帶健保卡與藥袋喔！
+                </div>
+              </div>
+              <button type="button" className="btn btn-secondary" onClick={() => onNavigate('vitals')}>
+                先列印血壓報表
+              </button>
+            </div>
+          </section>
+        )}
+
+        <section className="card">
+          <h2 className="card-title" style={{ marginBottom: '0.85rem' }}>
+            <Phone size={22} color="var(--brand-primary)" />
+            一鍵打給家人（常用聯絡電話）
+          </h2>
+          <div className="grid-3">
+            {elder.emergencyContacts.map((contact) => (
+              <a
+                key={contact.id}
+                href={`tel:${contact.phone.replace(/-/g, '')}`}
+                className="btn btn-secondary"
+                style={{ minHeight: '56px', justifyContent: 'flex-start', padding: '0.75rem 1rem' }}
+              >
+                <Phone size={20} color="var(--brand-primary)" />
+                <div style={{ textAlign: 'left' }}>
+                  <div style={{ fontWeight: 800 }}>{contact.name}</div>
+                  <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{contact.phone}</div>
+                </div>
+              </a>
+            ))}
+          </div>
+        </section>
       </div>
     );
   }
@@ -237,6 +333,9 @@ export default function DashboardView({
           </div>
         </div>
       </section>
+
+      {/* 喝水打卡 + 近 7 日血壓趨勢與今日用藥 */}
+      {renderWaterCard()}
 
       <div className="grid-2">
         {/* 近 7 日血壓趨勢圖 */}
