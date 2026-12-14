@@ -70,6 +70,23 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toastMsg]);
 
+  // 動態追蹤頂部導覽列高度，確保右側隨滑動選單永遠不被遮擋
+  useEffect(() => {
+    const headerEl = document.querySelector('.accessibility-bar');
+    if (!headerEl) return;
+    const syncHeight = () => {
+      document.documentElement.style.setProperty('--header-height', `${headerEl.offsetHeight}px`);
+    };
+    syncHeight();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncHeight);
+      ro.observe(headerEl);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', syncHeight);
+    return () => window.removeEventListener('resize', syncHeight);
+  }, []);
+
   // 套用全域無障礙字體大小、配色主題與色覺輔助模式
   useEffect(() => {
     const root = document.documentElement;

@@ -426,6 +426,12 @@ html.high-contrast .btn-warm {
 .sidebar-nav {
   width: 248px;
   flex-shrink: 0;
+  order: 2;
+  position: sticky;
+  top: calc(var(--header-height, 86px) + 1rem);
+  align-self: flex-start;
+  max-height: calc(100vh - var(--header-height, 86px) - 115px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -487,6 +493,7 @@ html.high-contrast .nav-item.active {
 
 .main-content {
   flex: 1;
+  order: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
