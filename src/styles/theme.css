@@ -142,17 +142,17 @@ html.cvd-mono {
   filter: grayscale(100%) contrast(1.08);
 }
 
-/* 四段字體大小放大 */
+/* 四段字體大小放大（對應 16px / 18px / 20px / 24px） */
 html.font-large {
-  --font-scale: 1.14;
+  --font-scale: 1.125;
 }
 
 html.font-xlarge {
-  --font-scale: 1.28;
+  --font-scale: 1.25;
 }
 
 html.font-xxlarge {
-  --font-scale: 1.44;
+  --font-scale: 1.5;
 }
 
 * {

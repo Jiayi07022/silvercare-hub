@@ -342,6 +342,7 @@ export default function App() {
               onDeleteMed={handleDeleteMed}
               onResetTodayMeds={handleResetTodayMeds}
               onSpeakText={handleSpeak}
+              onNotify={showToast}
             />
           )}
 

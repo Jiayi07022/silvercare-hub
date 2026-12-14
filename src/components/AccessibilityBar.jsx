@@ -29,10 +29,10 @@ const CVD_OPTIONS = [
 ];
 
 const FONT_OPTIONS = [
-  { id: 'normal', label: '標準 A' },
-  { id: 'large', label: '大字 A+' },
-  { id: 'xlarge', label: '特大 A++' },
-  { id: 'xxlarge', label: '超大 A+++' },
+  { id: 'normal', label: '16px' },
+  { id: 'large', label: '18px' },
+  { id: 'xlarge', label: '20px' },
+  { id: 'xxlarge', label: '24px' },
 ];
 
 export default function AccessibilityBar({
@@ -89,17 +89,17 @@ export default function AccessibilityBar({
             </button>
           </div>
 
-          {/* 快速字體大小切換 */}
-          <div className="pill-group" role="group" aria-label="字體大小快速切換">
+          {/* 快速字體大小切換（數字像素） */}
+          <div className="pill-group" role="group" aria-label="字體大小切換">
             {FONT_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
                 type="button"
                 className={`pill-btn ${fontSize === opt.id ? 'active' : ''}`}
                 onClick={() => setFontSize(opt.id)}
-                aria-label={opt.label}
+                aria-label={`字體大小 ${opt.label}`}
               >
-                {opt.label.split(' ')[1]}
+                {opt.label}
               </button>
             ))}
           </div>
@@ -190,7 +190,7 @@ export default function AccessibilityBar({
           </div>
 
           <div className="a11y-drawer-group">
-            <div className="a11y-drawer-label">長輩字體放大（4 段調整）與快速復原</div>
+            <div className="a11y-drawer-label">字體大小（16px – 24px）與快速復原</div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
               {FONT_OPTIONS.map((f) => (
                 <button

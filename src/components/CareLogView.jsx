@@ -166,7 +166,7 @@ export default function CareLogView({
               <strong>雙角色適應介面：</strong>一鍵切換「長輩簡易大按鈕模式」與「家屬全方位照護看板」。
             </li>
             <li>
-              <strong>高齡視覺無障礙 (WCAG AA/AAA)：</strong>支援三段全域字體放大（A / A+ / A++）、高對比護眼模式、最小 44px 觸控目標。
+              <strong>高齡視覺無障礙 (WCAG AA/AAA)：</strong>支援四段全域字體放大（16px / 18px / 20px / 24px）、色覺輔助與高對比模式、最小 44px 觸控目標。
             </li>
             <li>
               <strong>語音播報輔助 (Web Speech API)：</strong>支援台灣國語自動朗讀今日用藥與健康數值，照顧老花眼長輩。

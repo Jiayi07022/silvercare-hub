@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Clock, Pill, Plus, Trash2, Volume2 } from 'lucide-react';
+import { CheckCircle2, Clock, ExternalLink, Pill, Plus, Search, Trash2, Volume2 } from 'lucide-react';
+import { COMMON_ELDER_DRUGS } from '../data/initialData';
 import { getMedAdherence } from '../utils/healthHelpers';
+
+const DRUG_INFO_URL = 'https://www.drug.healthinfo.tw/';
 
 const SLOT_OPTIONS = [
   { key: 'morning', label: '早飯後', defaultTime: '08:00' },
@@ -9,8 +12,19 @@ const SLOT_OPTIONS = [
   { key: 'bedtime', label: '睡前', defaultTime: '21:30' },
 ];
 
-export default function MedicationView({ medications, onToggleMed, onAddMed, onDeleteMed, onResetTodayMeds, onSpeakText }) {
+const DRUG_CATEGORIES = [...new Set(COMMON_ELDER_DRUGS.map((d) => d.category))];
+
+export default function MedicationView({
+  medications,
+  onToggleMed,
+  onAddMed,
+  onDeleteMed,
+  onResetTodayMeds,
+  onSpeakText,
+  onNotify,
+}) {
   const [showForm, setShowForm] = useState(false);
+  const [selectedPresetId, setSelectedPresetId] = useState('');
   const [form, setForm] = useState({
     name: '',
     dosage: '',
@@ -21,6 +35,40 @@ export default function MedicationView({ medications, onToggleMed, onAddMed, onD
   });
 
   const adherence = getMedAdherence(medications);
+
+  const handleSelectPresetDrug = (presetId) => {
+    setSelectedPresetId(presetId);
+    if (!presetId) {
+      setForm({ name: '', dosage: '', slot: 'morning', time: '08:00', purpose: '', note: '' });
+      return;
+    }
+    const drug = COMMON_ELDER_DRUGS.find((d) => d.id === presetId);
+    if (!drug) return;
+    const matchedSlot = SLOT_OPTIONS.find((s) => s.key === drug.slot);
+    setForm({
+      name: drug.name,
+      dosage: drug.dosage,
+      slot: drug.slot,
+      time: matchedSlot ? matchedSlot.defaultTime : '08:00',
+      purpose: drug.purpose,
+      note: drug.note,
+    });
+  };
+
+  const handleLookupDrug = async (drugName) => {
+    const keyword = (drugName || '').split('(')[0].trim();
+    if (keyword && navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(keyword);
+        if (onNotify) {
+          onNotify(`已複製「${keyword}」，已為您開啟全國藥品查詢網站可直接貼上搜尋！`);
+        }
+      } catch {
+        // ignore clipboard block
+      }
+    }
+    window.open(DRUG_INFO_URL, '_blank', 'noopener,noreferrer');
+  };
 
   const handleSlotChange = (slotKey) => {
     const matched = SLOT_OPTIONS.find((s) => s.key === slotKey);
@@ -44,6 +92,7 @@ export default function MedicationView({ medications, onToggleMed, onAddMed, onD
       note: form.note.trim() || '請搭配溫開水服用',
     });
     setForm({ name: '', dosage: '', slot: 'morning', time: '08:00', purpose: '', note: '' });
+    setSelectedPresetId('');
     setShowForm(false);
   };
 
@@ -71,6 +120,15 @@ export default function MedicationView({ medications, onToggleMed, onAddMed, onD
               <Volume2 size={18} />
               語音提醒未服藥物
             </button>
+            <a
+              href={DRUG_INFO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-secondary"
+            >
+              <ExternalLink size={18} />
+              全國藥品查詢網站
+            </a>
             <button type="button" className="btn btn-secondary" onClick={onResetTodayMeds}>
               重置今日打卡
             </button>
@@ -108,8 +166,40 @@ export default function MedicationView({ medications, onToggleMed, onAddMed, onD
       {/* 新增藥物表單 */}
       {showForm && (
         <section className="card" style={{ borderColor: 'var(--brand-primary)', borderWidth: '2px' }}>
-          <h2 className="card-title" style={{ marginBottom: '0.9rem' }}>新增用藥提醒項目</h2>
+          <div className="card-header" style={{ marginBottom: '0.75rem' }}>
+            <h2 className="card-title">新增用藥提醒項目</h2>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ minHeight: '38px', padding: '0.35rem 0.8rem', fontSize: '0.85rem' }}
+              onClick={() => handleLookupDrug(form.name)}
+            >
+              <Search size={16} />
+              前往 drug.healthinfo.tw 查藥品
+            </button>
+          </div>
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <div className="field" style={{ background: 'var(--bg-accent-soft)', padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-strong)' }}>
+              <label htmlFor="med-preset">從銀髮常用慢性病藥單快速選擇（下拉選單，可自動帶入資訊）</label>
+              <select
+                id="med-preset"
+                className="select"
+                value={selectedPresetId}
+                onChange={(e) => handleSelectPresetDrug(e.target.value)}
+              >
+                <option value="">-- 請選擇常用藥物（或留空自行手動輸入） --</option>
+                {DRUG_CATEGORIES.map((category) => (
+                  <optgroup key={category} label={category}>
+                    {COMMON_ELDER_DRUGS.filter((d) => d.category === category).map((drug) => (
+                      <option key={drug.id} value={drug.id}>
+                        {drug.name}｜{drug.dosage}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </div>
+
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="med-name">藥物名稱 *</label>
@@ -223,7 +313,17 @@ export default function MedicationView({ medications, onToggleMed, onAddMed, onD
                     )}
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      title="複製藥名並開啟全國藥品查詢 (drug.healthinfo.tw)"
+                      style={{ minHeight: '42px', padding: '0.4rem 0.75rem', fontSize: '0.84rem' }}
+                      onClick={() => handleLookupDrug(med.name)}
+                    >
+                      <ExternalLink size={16} />
+                      查仿單
+                    </button>
                     <button
                       type="button"
                       className={`btn ${med.takenToday ? 'btn-secondary' : 'btn-primary'}`}
