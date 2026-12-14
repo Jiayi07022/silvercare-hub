@@ -94,8 +94,6 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
     };
 
     onAddVital(newRecord);
-    const evalResult = evaluateBloodPressure(newRecord.systolic, newRecord.diastolic);
-    onSpeakText(`已紀錄血壓 ${newRecord.systolic} 除以 ${newRecord.diastolic}，${evalResult.label}。`);
   };
 
   const handleCloseErrorModal = () => {

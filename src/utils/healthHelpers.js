@@ -62,6 +62,89 @@ export function validateVitalForm(form) {
   };
 }
 
+/**
+ * 比對本次量測與長輩個人歷史紀錄（近 7 筆平均），偵測是否出現明顯異常或突發變化
+ */
+export function detectVitalAnomaly(newRecord, historyVitals = [], nickname = '長輩') {
+  const recent = historyVitals.slice(-7);
+  if (recent.length === 0) {
+    return {
+      hasAnomaly: false,
+      severity: 'normal',
+      title: '已完成首筆紀錄',
+      message: `${nickname}，我已幫您記下今天的健康數據囉！繼續保持規律量測～`,
+      comparisons: [],
+    };
+  }
+
+  const avg = (getter) =>
+    Math.round(recent.reduce((sum, item) => sum + getter(item), 0) / recent.length);
+
+  const avgSys = avg((r) => r.systolic);
+  const avgDia = avg((r) => r.diastolic);
+  const avgPulse = avg((r) => r.pulse);
+  const avgGlucose = avg((r) => r.glucose);
+
+  const comparisons = [];
+  let severity = 'normal';
+
+  const sysDiff = newRecord.systolic - avgSys;
+  const diaDiff = newRecord.diastolic - avgDia;
+  const pulseDiff = newRecord.pulse - avgPulse;
+  const glucoseDiff = newRecord.glucose - avgGlucose;
+
+  if (sysDiff >= 15 || newRecord.systolic >= 150 || diaDiff >= 10 || newRecord.diastolic >= 95) {
+    severity = newRecord.systolic >= 160 || newRecord.diastolic >= 100 ? 'high' : 'notice';
+    comparisons.push(
+      `血壓 ${newRecord.systolic}/${newRecord.diastolic} mmHg，明顯高於近期平均（${avgSys}/${avgDia}）`
+    );
+  } else if (avgSys - newRecord.systolic >= 18 || newRecord.systolic < 95) {
+    severity = 'notice';
+    comparisons.push(
+      `收縮壓 ${newRecord.systolic} mmHg，比近期平均（${avgSys}）偏低許多，起身請放慢動作`
+    );
+  }
+
+  if (Math.abs(glucoseDiff) >= 25 || (newRecord.glucoseType === '空腹' && newRecord.glucose >= 140) || newRecord.glucose < 75) {
+    if (newRecord.glucose < 70 || newRecord.glucose >= 200) severity = 'high';
+    else if (severity === 'normal') severity = 'notice';
+    const dir = glucoseDiff >= 0 ? '高出' : '低於';
+    comparisons.push(
+      `${newRecord.glucoseType}血糖 ${newRecord.glucose} mg/dL，與近期平均（${avgGlucose}）相比${dir} ${Math.abs(glucoseDiff)} mg/dL`
+    );
+  }
+
+  if (Math.abs(pulseDiff) >= 18 || newRecord.pulse >= 105 || newRecord.pulse <= 52) {
+    if (severity === 'normal') severity = 'notice';
+    comparisons.push(
+      `脈搏 ${newRecord.pulse} 次/分，與平常平均（${avgPulse} 次/分）落差較大`
+    );
+  }
+
+  if (comparisons.length === 0) {
+    return {
+      hasAnomaly: false,
+      severity: 'normal',
+      title: '數值跟平常一樣穩定！',
+      message: `${nickname}～這次量測跟您平常的平均（血壓 ${avgSys}/${avgDia}）差不多，控制得很棒喔！`,
+      comparisons: [],
+    };
+  }
+
+  const advice =
+    severity === 'high'
+      ? '建議先坐下來靜靜休息 10～15 分鐘、喝一點溫開水後再重新量一次，若有頭暈或胸悶請馬上點下方通知家屬！'
+      : '這次數值跟平常紀錄不太一樣，建議先休息一下、確認今天藥物有沒有按時吃，並多留意身體狀況喔。';
+
+  return {
+    hasAnomaly: true,
+    severity,
+    title: severity === 'high' ? '哎呀！這次數值比平常高出不少' : '小提醒：這次數值跟以往不太一樣',
+    message: `${nickname}，${advice}`,
+    comparisons,
+  };
+}
+
 export function evaluateBloodPressure(systolic, diastolic) {
   if (!systolic || !diastolic) {
     return { level: 'unknown', label: '尚未量測', advice: '請定期量測早晨起床後血壓。' };

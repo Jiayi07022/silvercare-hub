@@ -14,6 +14,9 @@ import VitalsView from './components/VitalsView';
 import ResourcesView from './components/ResourcesView';
 import CareLogView from './components/CareLogView';
 import EmergencyModal from './components/EmergencyModal';
+import SplashScreen from './components/SplashScreen';
+import MascotCompanion from './components/MascotCompanion';
+import { detectVitalAnomaly, getMedAdherence } from './utils/healthHelpers';
 import { speakText, stopSpeaking } from './utils/speech';
 
 const STORAGE_KEY = 'silvercare_hub_state_v1';
@@ -51,6 +54,8 @@ export default function App() {
   const [careLogs, setCareLogs] = useState(saved?.careLogs || INITIAL_CARE_LOGS);
 
   const [showEmergency, setShowEmergency] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const [mascotPopup, setMascotPopup] = useState(null);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
 
@@ -173,8 +178,36 @@ export default function App() {
   };
 
   const handleAddVital = (record) => {
+    const anomaly = detectVitalAnomaly(record, vitals, ELDER_PROFILE.nickname);
     setVitals((prev) => [...prev, record]);
-    showToast('已儲存今日健康量測紀錄！');
+    setMascotPopup(anomaly);
+    if (anomaly.hasAnomaly) {
+      showToast('守護小幫手提醒：這次數值與平常不太一樣！');
+      handleSpeak(`${anomaly.title}。${anomaly.message}`);
+    } else {
+      showToast('已儲存今日健康量測紀錄！');
+      handleSpeak(`已紀錄血壓 ${record.systolic} 除以 ${record.diastolic}。${anomaly.message}`);
+    }
+  };
+
+  const handleOpenManualMascotTip = () => {
+    const latest = vitals[vitals.length - 1];
+    const adherence = getMedAdherence(medications);
+    const pendingCount = adherence.total - adherence.taken;
+    setMascotPopup({
+      hasAnomaly: false,
+      severity: 'normal',
+      title: `${ELDER_PROFILE.nickname}，記得照顧好自己喔！`,
+      message:
+        pendingCount > 0
+          ? `今天還有 ${pendingCount} 次藥還沒吃，記得按時配溫開水服用～${
+              latest ? `最近血壓是 ${latest.systolic}/${latest.diastolic} mmHg。` : ''
+            }`
+          : `今天的藥都吃完了，好棒！${
+              latest ? `最近血壓是 ${latest.systolic}/${latest.diastolic} mmHg，記得多喝水伸展身體喔～` : ''
+            }`,
+      comparisons: [],
+    });
   };
 
   const handleToggleSchedule = (schId) => {
@@ -338,6 +371,7 @@ export default function App() {
               careLogs={careLogs}
               onAddLog={handleAddLog}
               onResetAllDemoData={handleResetAllDemoData}
+              onReplaySplash={() => setShowSplash(true)}
               onNotify={showToast}
             />
           )}
@@ -361,6 +395,24 @@ export default function App() {
           );
         })}
       </nav>
+
+      <MascotCompanion
+        popup={mascotPopup}
+        onOpenManualTip={handleOpenManualMascotTip}
+        onClosePopup={() => setMascotPopup(null)}
+        onSpeak={handleSpeak}
+        onOpenEmergency={() => {
+          setMascotPopup(null);
+          setShowEmergency(true);
+        }}
+      />
+
+      {showSplash && (
+        <SplashScreen
+          elderNickname={ELDER_PROFILE.nickname}
+          onFinish={() => setShowSplash(false)}
+        />
+      )}
 
       {showEmergency && (
         <EmergencyModal

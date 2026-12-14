@@ -10,6 +10,7 @@ export default function CareLogView({
   careLogs,
   onAddLog,
   onResetAllDemoData,
+  onReplaySplash,
   onNotify,
 }) {
   const [form, setForm] = useState({
@@ -63,6 +64,9 @@ export default function CareLogView({
             <button type="button" className="btn btn-primary" onClick={handleCopySummary}>
               <Copy size={18} />
               一鍵複製 LINE 家庭群組快報
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onReplaySplash}>
+              重播開場動畫
             </button>
             <button type="button" className="btn btn-secondary" onClick={onResetAllDemoData}>
               <RotateCcw size={18} />
