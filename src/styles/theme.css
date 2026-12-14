@@ -1455,6 +1455,27 @@ th {
   gap: 0.45rem;
 }
 
+.quiz-mascot-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.quiz-bubble {
+  flex: 1;
+  background: var(--bg-surface-alt);
+  border: 2px solid var(--brand-primary);
+  border-radius: 20px;
+  padding: 0.95rem 1.15rem;
+}
+
+@media (max-width: 640px) {
+  .quiz-mascot-row {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
 @media (max-width: 640px) {
   .water-cup-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));

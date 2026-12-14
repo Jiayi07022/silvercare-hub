@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowUp,
+  Brain,
   Calculator,
   ClipboardList,
   HeartPulse,
@@ -21,6 +22,7 @@ import DashboardView from './components/DashboardView';
 import MedicationView from './components/MedicationView';
 import VitalsView from './components/VitalsView';
 import LongTermCareView, { FALL_SAFETY_ITEMS } from './components/LongTermCareView';
+import WellnessView from './components/WellnessView';
 import SeniorToolsView from './components/SeniorToolsView';
 import CareLogView from './components/CareLogView';
 import EmergencyModal from './components/EmergencyModal';
@@ -37,6 +39,7 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home },
   { id: 'meds', label: '用藥打卡', shortLabel: '用藥', icon: Pill },
   { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse },
+  { id: 'wellness', label: '飲食與動腦', shortLabel: '動腦', icon: Brain },
   { id: 'ltc', label: '長照與防跌', shortLabel: '長照', icon: Calculator },
   { id: 'tools', label: '日常小工具', shortLabel: '工具', icon: Wrench },
   { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList },
@@ -129,6 +132,9 @@ export default function App() {
   const [todayFeeling, setTodayFeeling] = useState(
     saved?.feelingDate === todayKey ? saved.todayFeeling : ''
   );
+  const [brainCorrectCount, setBrainCorrectCount] = useState(
+    typeof saved?.brainCorrectCount === 'number' ? saved.brainCorrectCount : 0
+  );
 
   const [showEmergency, setShowEmergency] = useState(false);
   const [showVoiceAssistant, setShowVoiceAssistant] = useState(false);
@@ -208,6 +214,7 @@ export default function App() {
           waterCups,
           feelingDate: todayKey,
           todayFeeling,
+          brainCorrectCount,
           userRole,
           medications,
           vitals,
@@ -230,6 +237,7 @@ export default function App() {
     todayKey,
     waterCups,
     todayFeeling,
+    brainCorrectCount,
     userRole,
     medications,
     vitals,
@@ -673,6 +681,18 @@ export default function App() {
               onAddVital={handleAddVital}
               onSpeakText={handleSpeak}
               onNotify={showToast}
+            />
+          )}
+
+          {activeTab === 'wellness' && (
+            <WellnessView
+              elder={ELDER_PROFILE}
+              brainCorrectCount={brainCorrectCount}
+              onBrainQuizCorrect={() => {
+                setBrainCorrectCount((c) => c + 1);
+                triggerFabHearts();
+              }}
+              onSpeakText={handleSpeak}
             />
           )}
 

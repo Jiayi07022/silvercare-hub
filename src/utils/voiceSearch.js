@@ -37,6 +37,15 @@ const FEATURE_INDEX = [
     action: { type: 'navigate', tab: 'vitals' },
   },
   {
+    id: 'feat-wellness',
+    category: '飲食與動腦',
+    icon: '🧠',
+    title: '栗嘻嘻大腦活化測驗與飲食紅綠燈',
+    desc: '跟栗嘻嘻玩動腦問答，或查詢葡萄柚、高血壓與血糖飲食禁忌',
+    keywords: ['飲食', '紅綠燈', '葡萄柚', '水果', '吃什麼', '動腦', '測驗', '失智', '栗嘻嘻', '泡麵', '香蕉'],
+    action: { type: 'navigate', tab: 'wellness' },
+  },
+  {
     id: 'feat-ltc',
     category: '長照與防跌',
     icon: '🧮',
