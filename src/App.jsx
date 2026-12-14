@@ -19,7 +19,7 @@ import MascotCompanion from './components/MascotCompanion';
 import { detectVitalAnomaly, getMedAdherence } from './utils/healthHelpers';
 import { speakText, stopSpeaking } from './utils/speech';
 
-const STORAGE_KEY = 'silvercare_hub_state_v1';
+const STORAGE_KEY = 'silvercare_hub_state_v2';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home },
@@ -44,7 +44,7 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [fontSize, setFontSize] = useState(saved?.fontSize || 'normal');
-  const [colorTheme, setColorTheme] = useState(saved?.colorTheme || (saved?.highContrast ? 'high-contrast' : 'mint-choco'));
+  const [colorTheme, setColorTheme] = useState(saved?.colorTheme || 'pink-blossom');
   const [cvdMode, setCvdMode] = useState(saved?.cvdMode || 'none');
   const [userRole, setUserRole] = useState(saved?.userRole || 'caregiver');
 
@@ -77,6 +77,7 @@ export default function App() {
       'font-xlarge',
       'font-xxlarge',
       'high-contrast',
+      'theme-pink-blossom',
       'theme-mint-choco',
       'theme-warm-milk',
       'theme-ocean-calm',
@@ -89,7 +90,7 @@ export default function App() {
     if (fontSize === 'xlarge') root.classList.add('font-xlarge');
     if (fontSize === 'xxlarge') root.classList.add('font-xxlarge');
 
-    if (colorTheme && colorTheme !== 'mint-choco') {
+    if (colorTheme && colorTheme !== 'pink-blossom') {
       root.classList.add(`theme-${colorTheme}`);
     }
     if (cvdMode && cvdMode !== 'none') {
@@ -255,9 +256,9 @@ export default function App() {
 
   const handleResetAccessibility = () => {
     setFontSize('normal');
-    setColorTheme('mint-choco');
+    setColorTheme('pink-blossom');
     setCvdMode('none');
-    showToast('已恢復「薄荷巧克力」預設視覺設定');
+    showToast('已恢復「櫻花粉」預設視覺設定');
   };
 
   return (

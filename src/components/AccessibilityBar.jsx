@@ -15,10 +15,10 @@ import {
 } from 'lucide-react';
 
 const THEME_OPTIONS = [
-  { id: 'mint-choco', label: '薄荷巧克力', dotA: '#1a936f', dotB: '#6f4230' },
-  { id: 'warm-milk', label: '溫暖奶茶', dotA: '#146c5e', dotB: '#c96a2b' },
-  { id: 'ocean-calm', label: '海洋護眼', dotA: '#1d5fa7', dotB: '#0f766e' },
-  { id: 'high-contrast', label: '高對比黑金', dotA: '#0b0f14', dotB: '#fde047' },
+  { id: 'pink-blossom', label: '櫻花粉', dotA: '#d14d7f', dotB: '#fbe7ef' },
+  { id: 'mint-choco', label: '薄荷綠', dotA: '#1a936f', dotB: '#6f4230' },
+  { id: 'warm-milk', label: '奶茶色', dotA: '#c96a2b', dotB: '#f3ede2' },
+  { id: 'ocean-calm', label: '海洋藍', dotA: '#1d5fa7', dotB: '#dbeafe' },
 ];
 
 const CVD_OPTIONS = [
@@ -104,16 +104,35 @@ export default function AccessibilityBar({
             ))}
           </div>
 
+          {/* 長輩自選主題顏色（4 種柔和色系） */}
+          <div className="pill-group" role="group" aria-label="自選顏色主題">
+            {THEME_OPTIONS.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className={`pill-btn ${colorTheme === t.id ? 'active' : ''}`}
+                onClick={() => setColorTheme(t.id)}
+                aria-pressed={colorTheme === t.id}
+              >
+                <span
+                  className="swatch-dot"
+                  style={{ background: `linear-gradient(135deg, ${t.dotA} 55%, ${t.dotB} 55%)` }}
+                />
+                {t.label}
+              </button>
+            ))}
+          </div>
+
           {/* 高對比一鍵切換 */}
           <button
             type="button"
             className={`btn ${isHighContrast ? 'btn-primary' : 'btn-secondary'}`}
             style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
-            onClick={() => setColorTheme(isHighContrast ? 'mint-choco' : 'high-contrast')}
+            onClick={() => setColorTheme(isHighContrast ? 'pink-blossom' : 'high-contrast')}
             aria-pressed={isHighContrast}
           >
             <Eye size={16} />
-            {isHighContrast ? '恢復薄荷巧克' : '高對比'}
+            {isHighContrast ? '恢復預設色' : '高對比'}
           </button>
 
           {/* 展開更多無障礙設定（色盲輔助、換色、超大字體） */}
@@ -210,7 +229,7 @@ export default function AccessibilityBar({
                 onClick={onResetAccessibility}
               >
                 <RotateCcw size={14} />
-                恢復薄荷巧克預設
+                恢復預設粉色
               </button>
             </div>
           </div>

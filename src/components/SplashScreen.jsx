@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import mascotHead from '../assets/mascot-head.png';
 
 /**
- * 開啟網頁時的歡迎入場動畫（薄荷巧克力色系 + 公仔大頭歡迎進場）
+ * 開啟網頁時的歡迎入場動畫（去背公仔大頭歡迎進場）
  */
 export default function SplashScreen({ elderNickname, onFinish }) {
   const [fadingOut, setFadingOut] = useState(false);
@@ -28,14 +28,13 @@ export default function SplashScreen({ elderNickname, onFinish }) {
       aria-label="樂齡守護載入歡迎畫面"
     >
       <div className="splash-card">
-        <div className="splash-mascot-ring">
+        <div className="splash-mascot-float">
           <img
             src={mascotHead}
             alt="樂齡守護小幫手公仔"
             className="splash-mascot-img"
           />
         </div>
-        <div className="splash-badge">薄荷巧克力溫馨守護版</div>
         <h1 className="splash-title">樂齡守護 SilverCare Hub</h1>
         <p className="splash-subtitle">
           正在為 <strong>{elderNickname}</strong> 準備今天的健康與用藥提醒⋯
