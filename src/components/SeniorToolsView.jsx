@@ -1,0 +1,311 @@
+import React, { useEffect, useState } from 'react';
+import {
+  BookmarkCheck,
+  Calculator,
+  Delete,
+  Pause,
+  Play,
+  Plus,
+  RotateCcw,
+  Timer,
+  Trash2,
+  Volume2,
+} from 'lucide-react';
+
+const TIMER_PRESETS = [
+  { label: '量血壓前靜坐', minutes: 5 },
+  { label: '眼藥水間隔', minutes: 5 },
+  { label: '泡茶計時', minutes: 3 },
+  { label: '膝蓋熱敷', minutes: 15 },
+];
+
+function formatSeconds(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, '0');
+  const s = String(sec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+export default function SeniorToolsView({
+  memoryNotes,
+  onAddMemoryNote,
+  onDeleteMemoryNote,
+  onTimerFinished,
+  onSpeakText,
+}) {
+  // 1. 一鍵倒數計時器狀態
+  const [timerLabel, setTimerLabel] = useState('量血壓前靜坐');
+  const [secondsLeft, setSecondsLeft] = useState(300);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return;
+    if (secondsLeft <= 0) {
+      setRunning(false);
+      onTimerFinished(timerLabel);
+      return;
+    }
+    const id = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRunning(false);
+          onTimerFinished(timerLabel);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running, secondsLeft, timerLabel, onTimerFinished]);
+
+  const startPreset = (label, minutes) => {
+    setTimerLabel(label);
+    setSecondsLeft(minutes * 60);
+    setRunning(true);
+  };
+
+  // 2. 東西放哪裡記憶小本本
+  const [itemInput, setItemInput] = useState('');
+  const [placeInput, setPlaceInput] = useState('');
+  const [searchMemo, setSearchMemo] = useState('');
+
+  const handleMemoSubmit = (e) => {
+    e.preventDefault();
+    if (!itemInput.trim() || !placeInput.trim()) return;
+    onAddMemoryNote({ item: itemInput.trim(), place: placeInput.trim() });
+    setItemInput('');
+    setPlaceInput('');
+  };
+
+  const filteredMemos = memoryNotes.filter((m) => {
+    const q = searchMemo.trim().toLowerCase();
+    return !q || m.item.toLowerCase().includes(q) || m.place.toLowerCase().includes(q);
+  });
+
+  // 3. 長輩特大字計算機
+  const [calcExpr, setCalcExpr] = useState('0');
+
+  const handleCalcPress = (token) => {
+    if (token === 'C') {
+      setCalcExpr('0');
+      return;
+    }
+    if (token === 'DEL') {
+      setCalcExpr((prev) => (prev.length <= 1 ? '0' : prev.slice(0, -1)));
+      return;
+    }
+    if (token === '=') {
+      try {
+        const sanitized = calcExpr.replace(/×/g, '*').replace(/÷/g, '/');
+        if (!/^[0-9+\-*/.\s]+$/.test(sanitized)) return;
+        const result = Function(`"use strict"; return (${sanitized})`)();
+        if (Number.isFinite(result)) {
+          setCalcExpr(String(Number(result.toFixed(4))));
+        }
+      } catch {
+        setCalcExpr('算式錯誤');
+      }
+      return;
+    }
+    setCalcExpr((prev) => {
+      if (prev === '0' || prev === '算式錯誤') {
+        return ['+', '-', '×', '÷'].includes(token) ? `0${token}` : token;
+      }
+      return prev + token;
+    });
+  };
+
+  const CALC_KEYS = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '-', '0', '.', '=', '+'];
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div className="grid-2">
+        {/* 1. 一鍵倒數計時器 */}
+        <section className="card">
+          <h1 className="card-title" style={{ marginBottom: '0.85rem' }}>
+            <Timer size={24} color="var(--brand-primary)" />
+            靜坐／熱敷／眼藥水計時器
+          </h1>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginBottom: '1rem' }}>
+            {TIMER_PRESETS.map((p) => (
+              <button
+                key={p.label}
+                type="button"
+                className="btn btn-secondary"
+                style={{ minHeight: '42px', padding: '0.35rem 0.75rem', fontSize: '0.88rem' }}
+                onClick={() => startPreset(p.label, p.minutes)}
+              >
+                {p.label}（{p.minutes}分）
+              </button>
+            ))}
+          </div>
+
+          <div
+            style={{
+              textAlign: 'center',
+              padding: '1.25rem',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--bg-accent-soft)',
+              border: '2px solid var(--brand-primary)',
+              marginBottom: '0.9rem',
+            }}
+          >
+            <div style={{ fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
+              目前計時項目：{timerLabel}
+            </div>
+            <div style={{ fontSize: '2.8rem', fontWeight: 800, letterSpacing: '0.06em', color: 'var(--brand-primary)' }}>
+              {formatSeconds(secondsLeft)}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', justifyContent: 'center' }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ minWidth: '130px' }}
+              onClick={() => setRunning((r) => !r)}
+              disabled={secondsLeft === 0}
+            >
+              {running ? <Pause size={18} /> : <Play size={18} />}
+              {running ? '暫停' : '開始倒數'}
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
+                setRunning(false);
+                setSecondsLeft(300);
+              }}
+            >
+              <RotateCcw size={18} />
+              重設 5 分鐘
+            </button>
+          </div>
+        </section>
+
+        {/* 2. 長輩特大字計算機 */}
+        <section className="card">
+          <h2 className="card-title" style={{ marginBottom: '0.85rem' }}>
+            <Calculator size={24} color="var(--brand-secondary)" />
+            長輩特大字計算機
+          </h2>
+          <div
+            style={{
+              background: 'var(--bg-page)',
+              border: '2px solid var(--border-strong)',
+              borderRadius: 'var(--radius-sm)',
+              padding: '0.85rem 1rem',
+              textAlign: 'right',
+              fontSize: '1.85rem',
+              fontWeight: 800,
+              marginBottom: '0.65rem',
+              overflowX: 'auto',
+            }}
+            aria-live="polite"
+          >
+            {calcExpr}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem', marginBottom: '0.45rem' }}>
+            <button type="button" className="btn btn-secondary" onClick={() => handleCalcPress('C')}>
+              全部清除 (C)
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={() => handleCalcPress('DEL')}>
+              <Delete size={18} />
+              退格一字
+            </button>
+          </div>
+          <div className="calc-grid">
+            {CALC_KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                className={`btn ${key === '=' ? 'btn-primary' : ['+', '-', '×', '÷'].includes(key) ? 'btn-warm' : 'btn-secondary'}`}
+                style={{ minHeight: '52px', fontSize: '1.25rem' }}
+                onClick={() => handleCalcPress(key)}
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {/* 3. 東西放哪裡？記憶備忘小本本 */}
+      <section className="card">
+        <div className="card-header">
+          <h2 className="card-title">
+            <BookmarkCheck size={24} color="var(--brand-primary)" />
+            「東西放哪裡？」記憶小本本
+          </h2>
+          <input
+            type="search"
+            className="input"
+            style={{ maxWidth: '280px' }}
+            placeholder="快速找物品（如：眼鏡、健保卡）..."
+            value={searchMemo}
+            onChange={(e) => setSearchMemo(e.target.value)}
+          />
+        </div>
+
+        <form onSubmit={handleMemoSubmit} className="form-grid" style={{ marginBottom: '1rem', alignItems: 'end' }}>
+          <div className="field">
+            <label htmlFor="memo-item">物品名稱</label>
+            <input
+              id="memo-item"
+              className="input"
+              required
+              placeholder="例如：老花眼鏡、備用鑰匙"
+              value={itemInput}
+              onChange={(e) => setItemInput(e.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="memo-place">放在哪裡？</label>
+            <input
+              id="memo-place"
+              className="input"
+              required
+              placeholder="例如：客廳電視櫃左邊抽屜"
+              value={placeInput}
+              onChange={(e) => setPlaceInput(e.target.value)}
+            />
+          </div>
+          <button type="submit" className="btn btn-primary">
+            <Plus size={18} />
+            記下來
+          </button>
+        </form>
+
+        <div className="grid-2">
+          {filteredMemos.map((memo) => (
+            <div key={memo.id} className="med-item">
+              <div>
+                <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>{memo.item}</div>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '0.92rem' }}>位置：{memo.place}</div>
+              </div>
+              <div style={{ display: 'flex', gap: '0.4rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: '40px', padding: '0.35rem 0.65rem' }}
+                  onClick={() => onSpeakText(`${memo.item}，放在${memo.place}。`)}
+                  aria-label={`朗讀 ${memo.item} 位置`}
+                >
+                  <Volume2 size={17} />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: '40px', padding: '0.35rem 0.65rem' }}
+                  onClick={() => onDeleteMemoryNote(memo.id)}
+                  aria-label={`刪除 ${memo.item}`}
+                >
+                  <Trash2 size={17} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,5 +1,19 @@
 import React, { useState } from 'react';
-import { Activity, AlertCircle, Download, HeartPulse, Printer, Volume2 } from 'lucide-react';
+import {
+  Activity,
+  AlertCircle,
+  CheckSquare,
+  Download,
+  HeartPulse,
+  MessageSquarePlus,
+  Mic,
+  MicOff,
+  Plus,
+  Printer,
+  Square,
+  Trash2,
+  Volume2,
+} from 'lucide-react';
 import {
   VITAL_LIMITS,
   evaluateBloodPressure,
@@ -19,11 +33,24 @@ const FIELD_INPUT_IDS = {
   weight: 'weight',
 };
 
-export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
+export default function VitalsView({
+  elder,
+  vitals,
+  doctorQuestions = [],
+  onAddDoctorQuestion,
+  onToggleDoctorQuestion,
+  onDeleteDoctorQuestion,
+  onAddVital,
+  onSpeakText,
+  onNotify,
+}) {
   const [chartMode, setChartMode] = useState('bp');
   const [rangeDays, setRangeDays] = useState(7);
   const [errors, setErrors] = useState({});
   const [modalErrors, setModalErrors] = useState(null);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceHint, setVoiceHint] = useState('');
+  const [newQuestion, setNewQuestion] = useState('');
   const [form, setForm] = useState({
     systolic: '130',
     diastolic: '80',
@@ -33,6 +60,55 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
     weight: '55.8',
     mood: '精神不錯',
   });
+
+  const handleVoiceFill = () => {
+    const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRec) {
+      if (onNotify) onNotify('此瀏覽器不支援語音輸入，建議使用 Chrome 或 Edge 體驗用說的填血壓。');
+      return;
+    }
+    const recognition = new SpeechRec();
+    recognition.lang = 'zh-TW';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      setIsListening(true);
+      setVoiceHint('請說出數字，例如：「血壓 132 82 心跳 74 血糖 108」');
+    };
+    recognition.onresult = (event) => {
+      const text = event.results?.[0]?.[0]?.transcript || '';
+      const nums = text.match(/\d+(?:\.\d+)?/g) || [];
+      if (nums.length >= 2) {
+        setForm((prev) => ({
+          ...prev,
+          systolic: nums[0] || prev.systolic,
+          diastolic: nums[1] || prev.diastolic,
+          pulse: nums[2] || prev.pulse,
+          glucose: nums[3] || prev.glucose,
+        }));
+        setErrors({});
+        setVoiceHint(`已辨識「${text}」並自動填入數值，請確認後按下儲存！`);
+        if (onNotify) onNotify('語音辨識完成！已自動填入數值。');
+      } else {
+        setVoiceHint(`聽到「${text}」，但未辨識到足夠數字，請再說一次（例如：130 80）。`);
+      }
+    };
+    recognition.onerror = () => {
+      setVoiceHint('語音辨識暫時無法使用，請確認麥克風權限或改用手動輸入。');
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+    recognition.start();
+  };
+
+  const handleAddQuestionSubmit = (e) => {
+    e.preventDefault();
+    if (!newQuestion.trim() || !onAddDoctorQuestion) return;
+    onAddDoctorQuestion(newQuestion.trim());
+    setNewQuestion('');
+  };
 
   const latest = vitals[vitals.length - 1];
   const bpEval = latest ? evaluateBloodPressure(latest.systolic, latest.diastolic) : null;
@@ -148,7 +224,23 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
       {/* 新增量測表單 + 即時醫療判讀 */}
       <div className="grid-2">
         <section className="card no-print">
-          <h2 className="card-title" style={{ marginBottom: '0.9rem' }}>新增今日健康量測</h2>
+          <div className="card-header" style={{ marginBottom: '0.85rem' }}>
+            <h2 className="card-title">新增今日健康量測</h2>
+            <button
+              type="button"
+              className={`btn ${isListening ? 'btn-warm' : 'btn-secondary'}`}
+              style={{ minHeight: '38px', padding: '0.35rem 0.8rem', fontSize: '0.84rem' }}
+              onClick={handleVoiceFill}
+            >
+              {isListening ? <MicOff size={16} /> : <Mic size={16} />}
+              {isListening ? '聆聽中...' : '用說的填血壓'}
+            </button>
+          </div>
+          {voiceHint && (
+            <div style={{ fontSize: '0.84rem', color: 'var(--brand-primary)', fontWeight: 700, marginBottom: '0.65rem' }}>
+              🎙️ {voiceHint}
+            </div>
+          )}
           <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
             {Object.keys(errors).length > 0 && (
               <div className="error-banner" role="alert">
@@ -429,6 +521,64 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* 回診想問醫師的問題清單（列印報表時會一併印出） */}
+      <section className="card">
+        <div className="card-header">
+          <h2 className="card-title">
+            <MessageSquarePlus size={22} color="var(--brand-primary)" />
+            回診想問醫師的問題清單（列印就醫報表會同步附上）
+          </h2>
+        </div>
+
+        <form onSubmit={handleAddQuestionSubmit} className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.55rem', marginBottom: '0.9rem' }}>
+          <input
+            className="input"
+            style={{ flex: '1 1 260px' }}
+            placeholder="例如：早上吃完血壓藥偶爾微暈正常嗎？膝蓋痠可貼貼布嗎？"
+            value={newQuestion}
+            onChange={(e) => setNewQuestion(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary">
+            <Plus size={18} />
+            加入問題
+          </button>
+        </form>
+
+        {doctorQuestions.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)', margin: 0 }}>目前尚未記錄看診問題。</p>
+        ) : (
+          <div style={{ display: 'grid', gap: '0.55rem' }}>
+            {doctorQuestions.map((q) => (
+              <div key={q.id} className={`med-item ${q.asked ? 'taken' : ''}`} style={{ padding: '0.75rem 0.95rem' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', flex: 1 }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary no-print"
+                    style={{ minHeight: '36px', minWidth: '36px', padding: '0.25rem' }}
+                    onClick={() => onToggleDoctorQuestion && onToggleDoctorQuestion(q.id)}
+                    aria-label="標記是否已詢問醫師"
+                  >
+                    {q.asked ? <CheckSquare size={18} color="var(--brand-primary)" /> : <Square size={18} />}
+                  </button>
+                  <span style={{ fontWeight: 700, textDecoration: q.asked ? 'line-through' : 'none' }}>
+                    {q.text}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-secondary no-print"
+                  style={{ minHeight: '36px', minWidth: '36px', padding: '0.25rem' }}
+                  onClick={() => onDeleteDoctorQuestion && onDeleteDoctorQuestion(q.id)}
+                  aria-label="刪除此問題"
+                >
+                  <Trash2 size={16} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

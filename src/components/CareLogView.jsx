@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ClipboardList, Copy, Info, RotateCcw, Send } from 'lucide-react';
+import { ClipboardList, Copy, Download, Info, Presentation, RotateCcw, Send, Upload, X } from 'lucide-react';
 import { buildFamilyLineSummary } from '../utils/healthHelpers';
 
 export default function CareLogView({
@@ -9,10 +9,13 @@ export default function CareLogView({
   schedules,
   careLogs,
   onAddLog,
+  onExportBackupJson,
+  onImportBackupJson,
   onResetAllDemoData,
   onReplaySplash,
   onNotify,
 }) {
+  const [showPresentationModal, setShowPresentationModal] = useState(false);
   const [form, setForm] = useState({
     author: '林志明（長子）',
     mood: '良好',
@@ -20,6 +23,22 @@ export default function CareLogView({
     sleep: '睡足 7 小時',
     note: '',
   });
+
+  const handleImportFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !onImportBackupJson) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        onImportBackupJson(parsed);
+      } catch {
+        onNotify('備份檔格式不正確，請選擇本系統匯出的 JSON 檔案。');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -65,6 +84,19 @@ export default function CareLogView({
               <Copy size={18} />
               一鍵複製 LINE 家庭群組快報
             </button>
+            <button type="button" className="btn btn-warm" onClick={() => setShowPresentationModal(true)}>
+              <Presentation size={18} />
+              專題架構簡報總覽
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={onExportBackupJson}>
+              <Download size={18} />
+              匯出備份 JSON
+            </button>
+            <label className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+              <Upload size={18} />
+              匯入還原 JSON
+              <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleImportFile} />
+            </label>
             <button type="button" className="btn btn-secondary" onClick={onReplaySplash}>
               重播開場動畫
             </button>
@@ -209,6 +241,68 @@ export default function CareLogView({
           ))}
         </div>
       </section>
+
+      {/* 期末專題設計理念與系統架構總覽簡報彈窗 */}
+      {showPresentationModal && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setShowPresentationModal(false)}>
+          <div className="modal-panel" style={{ maxWidth: '760px' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+              <h2 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--brand-primary)' }}>
+                <Presentation size={24} />
+                樂齡守護 SilverCare Hub｜期末專題評分亮點總覽
+              </h2>
+              <button type="button" className="btn btn-secondary" onClick={() => setShowPresentationModal(false)}>
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="table-wrap" style={{ marginBottom: '1rem' }}>
+              <table>
+                <thead>
+                  <tr>
+                    <th>銀髮照護核心痛點</th>
+                    <th>本系統對應解決方案</th>
+                    <th>技術與無障礙亮點</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>老花、低視力與色覺退化</td>
+                    <td>側拉無障礙設定（4 色、高對比、3 種色盲輔助、16–24px）</td>
+                    <td>CSS Custom Properties + 符號前綴 + WCAG 觸控目標</td>
+                  </tr>
+                  <tr>
+                    <td>長輩不會打字、怕填錯血壓</td>
+                    <td>生理合理範圍攔截彈窗＋語音輸入填血壓＋雙向語音播報</td>
+                    <td>Web Speech API（語音合成＋語音辨識＋語速調整）</td>
+                  </tr>
+                  <tr>
+                    <td>慢性病藥多、易吃錯或重複用藥</td>
+                    <td>下拉自動帶入藥丸外觀／用途、固定 mg/顆、劑量與衝突偵測</td>
+                    <td>臨床劑量範圍檢查、交互作用／過敏比對、慢箋倒數、藥袋照</td>
+                  </tr>
+                  <tr>
+                    <td>不知道長照 2.0 等級與防跌重點</td>
+                    <td>ADL 互動評估補助試算器＋居家防跌 8 項安全分數表</td>
+                    <td>即時計算 CMS 2–8 級與自負額比例、直撥 1966</td>
+                  </tr>
+                  <tr>
+                    <td>日常記憶忘記、回診漏問醫師</td>
+                    <td>栗嘻嘻漂浮伴隨＋計時器／記憶本／大字計算機／看診問題清單</td>
+                    <td>SVG 趨勢圖表、就醫列印樣式、CSV/JSON 匯出匯入</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="button" className="btn btn-primary" onClick={() => setShowPresentationModal(false)}>
+                關閉總覽
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUp, CalendarClock, ClipboardList, HeartPulse, Home, Pill, ShieldCheck } from 'lucide-react';
+import {
+  ArrowUp,
+  Calculator,
+  CalendarClock,
+  ClipboardList,
+  HeartPulse,
+  Home,
+  Pill,
+  ShieldCheck,
+  Wrench,
+} from 'lucide-react';
 import {
   ELDER_PROFILE,
   INITIAL_CARE_LOGS,
@@ -11,6 +21,8 @@ import AccessibilityBar from './components/AccessibilityBar';
 import DashboardView from './components/DashboardView';
 import MedicationView from './components/MedicationView';
 import VitalsView from './components/VitalsView';
+import LongTermCareView, { FALL_SAFETY_ITEMS } from './components/LongTermCareView';
+import SeniorToolsView from './components/SeniorToolsView';
 import ResourcesView from './components/ResourcesView';
 import CareLogView from './components/CareLogView';
 import EmergencyModal from './components/EmergencyModal';
@@ -26,8 +38,29 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home },
   { id: 'meds', label: '用藥打卡', shortLabel: '用藥', icon: Pill },
   { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse },
+  { id: 'ltc', label: '長照與防跌', shortLabel: '長照', icon: Calculator },
+  { id: 'tools', label: '日常小工具', shortLabel: '工具', icon: Wrench },
   { id: 'resources', label: '陪伴與資源', shortLabel: '資源', icon: CalendarClock },
   { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList },
+];
+
+function defaultRefillDate() {
+  const d = new Date();
+  d.setDate(d.getDate() + 4);
+  return d.toISOString().split('T')[0];
+}
+
+const INITIAL_FALL_CHECKS = { f1: true, f2: true, f3: true, f4: true, f5: true, f6: true, f7: false, f8: false };
+
+const INITIAL_MEMORY_NOTES = [
+  { id: 'm1', item: '老花眼鏡', place: '客廳電視櫃左邊第一個抽屜' },
+  { id: 'm2', item: '健保卡與慢箋', place: '書桌藍色拉鍊資料袋裡' },
+  { id: 'm3', item: '大門備用鑰匙', place: '玄關鞋櫃上方的木頭掛鉤' },
+];
+
+const INITIAL_DOCTOR_QUESTIONS = [
+  { id: 'dq1', text: '早上吃完脈優血壓藥偶爾微暈，需要調整劑量嗎？', asked: false },
+  { id: 'dq2', text: '膝蓋關節微痠時可以貼市售消炎貼布嗎？', asked: false },
 ];
 
 function getTimeGreetingData() {
@@ -85,6 +118,19 @@ export default function App() {
   const [vitals, setVitals] = useState(saved?.vitals || INITIAL_VITALS);
   const [schedules, setSchedules] = useState(saved?.schedules || INITIAL_SCHEDULES);
   const [careLogs, setCareLogs] = useState(saved?.careLogs || INITIAL_CARE_LOGS);
+  const [fallChecks, setFallChecks] = useState(saved?.fallChecks || INITIAL_FALL_CHECKS);
+  const [memoryNotes, setMemoryNotes] = useState(saved?.memoryNotes || INITIAL_MEMORY_NOTES);
+  const [doctorQuestions, setDoctorQuestions] = useState(saved?.doctorQuestions || INITIAL_DOCTOR_QUESTIONS);
+  const [refillInfo, setRefillInfo] = useState(
+    saved?.refillInfo || {
+      hospital: '台大醫院 老年醫學科',
+      nextDate: defaultRefillDate(),
+      remainingCount: 2,
+    }
+  );
+  const [todayFeeling, setTodayFeeling] = useState(
+    saved?.feelingDate === todayKey ? saved.todayFeeling : ''
+  );
 
   const [showEmergency, setShowEmergency] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -161,17 +207,40 @@ export default function App() {
           speechRate,
           waterDate: todayKey,
           waterCups,
+          feelingDate: todayKey,
+          todayFeeling,
           userRole,
           medications,
           vitals,
           schedules,
           careLogs,
+          fallChecks,
+          memoryNotes,
+          doctorQuestions,
+          refillInfo,
         })
       );
     } catch {
       // ignore quota errors
     }
-  }, [fontSize, colorTheme, cvdMode, speechRate, todayKey, waterCups, userRole, medications, vitals, schedules, careLogs]);
+  }, [
+    fontSize,
+    colorTheme,
+    cvdMode,
+    speechRate,
+    todayKey,
+    waterCups,
+    todayFeeling,
+    userRole,
+    medications,
+    vitals,
+    schedules,
+    careLogs,
+    fallChecks,
+    memoryNotes,
+    doctorQuestions,
+    refillInfo,
+  ]);
 
   const handleSpeak = (text) => {
     const ok = speakText(text, {
@@ -318,8 +387,129 @@ export default function App() {
     setVitals(INITIAL_VITALS);
     setSchedules(INITIAL_SCHEDULES);
     setCareLogs(INITIAL_CARE_LOGS);
+    setFallChecks(INITIAL_FALL_CHECKS);
+    setMemoryNotes(INITIAL_MEMORY_NOTES);
+    setDoctorQuestions(INITIAL_DOCTOR_QUESTIONS);
+    setTodayFeeling('');
     localStorage.removeItem(STORAGE_KEY);
     showToast('已還原為系統預設展示資料');
+  };
+
+  const fallCheckedCount = FALL_SAFETY_ITEMS.filter((item) => fallChecks[item.id]).length;
+  const fallSafetyScore = Math.round((fallCheckedCount / FALL_SAFETY_ITEMS.length) * 100);
+
+  const handleToggleFallCheck = (id) => {
+    setFallChecks((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      const count = FALL_SAFETY_ITEMS.filter((item) => next[item.id]).length;
+      if (count === FALL_SAFETY_ITEMS.length && !prev[id]) {
+        setMascotPopup({
+          hasAnomaly: false,
+          showHearts: true,
+          severity: 'normal',
+          title: '居家防跌 100 分！♥',
+          message: '家裡環境檢查全部達標，住起來超安心！',
+          comparisons: [],
+        });
+      }
+      return next;
+    });
+  };
+
+  const handleSelectFeeling = (feeling) => {
+    setTodayFeeling(feeling.label);
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    setCareLogs((prev) => [
+      {
+        id: `log-feel-${Date.now()}`,
+        author: `${ELDER_PROFILE.nickname}（體感點選）`,
+        createdAt: `今天 ${timeStr}`,
+        mood: feeling.label,
+        appetite: '紀錄中',
+        sleep: '紀錄中',
+        note: `長輩透過首頁快速點選今日身體感受：「${feeling.label}」。`,
+      },
+      ...prev,
+    ]);
+    setMascotPopup({
+      hasAnomaly: !feeling.isGood,
+      showHearts: feeling.isGood,
+      severity: feeling.isGood ? 'normal' : 'notice',
+      title: feeling.isGood ? '好開心您今天很舒服 ♥' : `收到您感覺「${feeling.label}」`,
+      message: feeling.isGood
+        ? '太棒了！繼續保持好心情喔～'
+        : '已同步記錄給家人知道，先多休息，不舒服請聯絡家人！',
+      comparisons: [],
+    });
+  };
+
+  const handleCompleteRefill = () => {
+    const base = new Date(`${refillInfo.nextDate}T00:00:00`);
+    base.setDate(base.getDate() + 28);
+    setRefillInfo((prev) => ({
+      ...prev,
+      nextDate: base.toISOString().split('T')[0],
+      remainingCount: prev.remainingCount > 1 ? prev.remainingCount - 1 : 3,
+    }));
+    triggerFabHearts();
+    showToast('已記錄領藥！下次領藥日已自動順延 28 天 ♥');
+  };
+
+  const handleUploadMedPhoto = (medId, dataUrl) => {
+    setMedications((prev) =>
+      prev.map((m) => (m.id === medId ? { ...m, photoDataUrl: dataUrl } : m))
+    );
+    showToast('已儲存實體藥袋／藥丸照片！');
+  };
+
+  const handleTimerFinished = (label) => {
+    setMascotPopup({
+      hasAnomaly: false,
+      showHearts: true,
+      severity: 'normal',
+      title: '計時時間到囉！⏰',
+      message: `「${label}」倒數完成囉，記得接續下一個步驟！`,
+      comparisons: [],
+    });
+    handleSpeak(`時間到囉！${label}已經完成囉！`);
+  };
+
+  const handleExportBackupJson = () => {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      medications,
+      vitals,
+      schedules,
+      careLogs,
+      fallChecks,
+      memoryNotes,
+      doctorQuestions,
+      refillInfo,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `silvercare_backup_${todayKey}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('已匯出系統完整備份檔 (.json)！');
+  };
+
+  const handleImportBackupJson = (data) => {
+    if (Array.isArray(data.medications)) setMedications(data.medications);
+    if (Array.isArray(data.vitals)) setVitals(data.vitals);
+    if (Array.isArray(data.schedules)) setSchedules(data.schedules);
+    if (Array.isArray(data.careLogs)) setCareLogs(data.careLogs);
+    if (data.fallChecks) setFallChecks(data.fallChecks);
+    if (Array.isArray(data.memoryNotes)) setMemoryNotes(data.memoryNotes);
+    if (Array.isArray(data.doctorQuestions)) setDoctorQuestions(data.doctorQuestions);
+    if (data.refillInfo) setRefillInfo(data.refillInfo);
+    triggerFabHearts();
+    showToast('已成功匯入並還原所有照護資料！');
   };
 
   const triggerFabHearts = () => {
@@ -429,6 +619,9 @@ export default function App() {
               schedules={schedules}
               careLogs={careLogs}
               waterCups={waterCups}
+              fallSafetyScore={fallSafetyScore}
+              todayFeeling={todayFeeling}
+              onSelectFeeling={handleSelectFeeling}
               onChangeWater={handleChangeWater}
               onToggleMed={handleToggleMed}
               onNavigate={setActiveTab}
@@ -440,6 +633,10 @@ export default function App() {
             <MedicationView
               elder={ELDER_PROFILE}
               medications={medications}
+              refillInfo={refillInfo}
+              onCompleteRefill={handleCompleteRefill}
+              onUpdateRefillDate={(nextDate) => setRefillInfo((prev) => ({ ...prev, nextDate }))}
+              onUploadMedPhoto={handleUploadMedPhoto}
               onToggleMed={handleToggleMed}
               onAddMed={handleAddMed}
               onDeleteMed={handleDeleteMed}
@@ -463,7 +660,40 @@ export default function App() {
             <VitalsView
               elder={ELDER_PROFILE}
               vitals={vitals}
+              doctorQuestions={doctorQuestions}
+              onAddDoctorQuestion={(text) =>
+                setDoctorQuestions((prev) => [{ id: `dq-${Date.now()}`, text, asked: false }, ...prev])
+              }
+              onToggleDoctorQuestion={(id) =>
+                setDoctorQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, asked: !q.asked } : q)))
+              }
+              onDeleteDoctorQuestion={(id) =>
+                setDoctorQuestions((prev) => prev.filter((q) => q.id !== id))
+              }
               onAddVital={handleAddVital}
+              onSpeakText={handleSpeak}
+              onNotify={showToast}
+            />
+          )}
+
+          {activeTab === 'ltc' && (
+            <LongTermCareView
+              fallChecks={fallChecks}
+              onToggleFallCheck={handleToggleFallCheck}
+              onSpeakText={handleSpeak}
+            />
+          )}
+
+          {activeTab === 'tools' && (
+            <SeniorToolsView
+              memoryNotes={memoryNotes}
+              onAddMemoryNote={(note) =>
+                setMemoryNotes((prev) => [{ ...note, id: `m-${Date.now()}` }, ...prev])
+              }
+              onDeleteMemoryNote={(id) =>
+                setMemoryNotes((prev) => prev.filter((m) => m.id !== id))
+              }
+              onTimerFinished={handleTimerFinished}
               onSpeakText={handleSpeak}
             />
           )}
@@ -484,6 +714,8 @@ export default function App() {
               schedules={schedules}
               careLogs={careLogs}
               onAddLog={handleAddLog}
+              onExportBackupJson={handleExportBackupJson}
+              onImportBackupJson={handleImportBackupJson}
               onResetAllDemoData={handleResetAllDemoData}
               onReplaySplash={() => setShowSplash(true)}
               onNotify={showToast}

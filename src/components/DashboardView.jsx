@@ -32,6 +32,9 @@ export default function DashboardView({
   schedules,
   careLogs,
   waterCups,
+  fallSafetyScore = 75,
+  todayFeeling,
+  onSelectFeeling,
   onChangeWater,
   onToggleMed,
   onNavigate,
@@ -45,6 +48,69 @@ export default function DashboardView({
   const upcomingSchedules = schedules.filter((s) => !s.completed).slice(0, 3);
   const nextClinic = schedules.find((s) => !s.completed && s.category === '醫療回診');
   const greeting = getTimeGreeting();
+
+  const FEELING_OPTIONS = [
+    { id: 'great', icon: '😊', label: '今天很舒服', isGood: true },
+    { id: 'dizzy', icon: '😵‍💫', label: '微頭暈', isGood: false },
+    { id: 'knee', icon: '🦵', label: '膝蓋痠', isGood: false },
+    { id: 'sleep', icon: '😴', label: '睡不好', isGood: false },
+    { id: 'stomach', icon: '🤢', label: '胃脹氣', isGood: false },
+    { id: 'tired', icon: '🥱', label: '略疲倦', isGood: false },
+  ];
+
+  const achievements = [
+    { id: 'a-med', icon: '💊', title: '按時服藥達人', unlocked: adherence.percent >= 100, hint: `${adherence.taken}/${adherence.total} 項` },
+    { id: 'a-water', icon: '💧', title: '喝水達標王', unlocked: waterCups >= 8, hint: `${waterCups}/8 杯` },
+    { id: 'a-safe', icon: '🏠', title: '居家防跌滿分', unlocked: fallSafetyScore >= 100, hint: `${fallSafetyScore} 分` },
+    { id: 'a-bp', icon: '❤️', title: '穩定血壓守護', unlocked: bpEval?.level === 'good', hint: bpEval?.label || '待量測' },
+  ];
+
+  const renderFeelingAndBadges = () => (
+    <div className="grid-2">
+      {/* 身體不適快速點選（免打字） */}
+      <section className="card">
+        <div className="card-header" style={{ marginBottom: '0.7rem' }}>
+          <h2 className="card-title">今日身體感受點選（免打字）</h2>
+          {todayFeeling && <span className="tag">目前：{todayFeeling}</span>}
+        </div>
+        <div className="feeling-grid">
+          {FEELING_OPTIONS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              className={`btn ${todayFeeling === f.label ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ minHeight: '48px', fontSize: '0.92rem' }}
+              onClick={() => onSelectFeeling && onSelectFeeling(f)}
+            >
+              <span aria-hidden="true">{f.icon}</span>
+              {f.label}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 健康習慣成就徽章 */}
+      <section className="card">
+        <div className="card-header" style={{ marginBottom: '0.7rem' }}>
+          <h2 className="card-title">健康習慣成就徽章</h2>
+          <span className="tag">
+            已達成 {achievements.filter((a) => a.unlocked).length} / {achievements.length}
+          </span>
+        </div>
+        <div className="badge-grid">
+          {achievements.map((b) => (
+            <div key={b.id} className={`achieve-badge ${b.unlocked ? 'unlocked' : ''}`}>
+              <div style={{ fontSize: '1.4rem', lineHeight: 1 }} aria-hidden="true">{b.icon}</div>
+              <div style={{ fontWeight: 800, fontSize: '0.86rem' }}>{b.title}</div>
+              <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                {b.unlocked ? '✓ 已獲得' : b.hint}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
 
   const renderWaterCard = () => (
     <section className="card" style={{ borderColor: 'var(--brand-primary)' }}>
@@ -218,8 +284,9 @@ export default function DashboardView({
           </button>
         </section>
 
-        {/* 喝水打卡 + 下次回診提醒 + 一鍵打給家人 */}
+        {/* 喝水打卡 + 身體感受點選 + 成就徽章 + 下次回診提醒 + 一鍵打給家人 */}
         {renderWaterCard()}
+        {renderFeelingAndBadges()}
 
         {nextClinic && (
           <section className="card" style={{ background: 'var(--bg-warm-soft)', borderColor: 'var(--brand-secondary)' }}>
@@ -338,8 +405,9 @@ export default function DashboardView({
         </div>
       </section>
 
-      {/* 喝水打卡 + 近 7 日血壓趨勢與今日用藥 */}
+      {/* 喝水打卡 + 體感點選／成就徽章 + 近 7 日血壓趨勢與今日用藥 */}
       {renderWaterCard()}
+      {renderFeelingAndBadges()}
 
       <div className="grid-2">
         {/* 近 7 日血壓趨勢圖 */}

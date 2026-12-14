@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  CalendarClock,
+  Camera,
   CheckCircle2,
   Clock,
   ExternalLink,
@@ -11,6 +13,7 @@ import {
   ShieldCheck,
   Trash2,
   Volume2,
+  X,
 } from 'lucide-react';
 import { COMMON_ELDER_DRUGS } from '../data/initialData';
 import {
@@ -44,9 +47,45 @@ function formatDosageDisplay(dosageMg, dosageCount) {
   return parts.join(' ・ ') || '1 顆';
 }
 
+function compressImageToDataUrl(file, maxEdge = 360) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxEdge / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function getDaysUntil(isoDate) {
+  if (!isoDate) return null;
+  const target = new Date(`${isoDate}T00:00:00`);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / (1000 * 60 * 60 * 24));
+}
+
 export default function MedicationView({
   elder,
   medications,
+  refillInfo,
+  onCompleteRefill,
+  onUpdateRefillDate,
+  onUploadMedPhoto,
   onToggleMed,
   onAddMed,
   onDeleteMed,
@@ -59,6 +98,21 @@ export default function MedicationView({
   const [selectedPresetId, setSelectedPresetId] = useState('');
   const [manualAppearance, setManualAppearance] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(null);
+  const [previewPhoto, setPreviewPhoto] = useState(null);
+
+  const refillDaysLeft = getDaysUntil(refillInfo?.nextDate);
+
+  const handlePhotoFileChange = async (medId, e) => {
+    const file = e.target.files?.[0];
+    if (!file || !onUploadMedPhoto) return;
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      onUploadMedPhoto(medId, dataUrl);
+    } catch {
+      if (onNotify) onNotify('照片讀取失敗，請選擇一般 JPG 或 PNG 圖片。');
+    }
+    e.target.value = '';
+  };
   const [form, setForm] = useState({
     name: '',
     dosageMg: '',
@@ -342,6 +396,58 @@ export default function MedicationView({
         </div>
       </section>
 
+      {/* 慢性病連續處方箋領藥倒數提醒 */}
+      {refillInfo && (
+        <section
+          className="card"
+          style={{
+            borderWidth: '2px',
+            borderColor: refillDaysLeft !== null && refillDaysLeft <= 5 ? 'var(--status-warning)' : 'var(--border-strong)',
+            background: refillDaysLeft !== null && refillDaysLeft <= 5 ? 'var(--bg-warning-soft)' : 'var(--bg-surface)',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, fontSize: '1.02rem' }}>
+                <CalendarClock size={20} color="var(--brand-primary)" />
+                慢性病連續處方箋領藥提醒（{refillInfo.hospital}）
+              </div>
+              <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginTop: '0.25rem' }}>
+                下次領藥日：<strong>{refillInfo.nextDate}</strong>
+                {refillDaysLeft !== null && (
+                  <span
+                    className={`status-badge ${refillDaysLeft <= 5 ? 'status-warning' : 'status-good'}`}
+                    style={{ marginLeft: '0.5rem' }}
+                  >
+                    {refillDaysLeft <= 0 ? '已到領藥期間，請儘速領藥' : `還有 ${refillDaysLeft} 天`}
+                  </span>
+                )}
+                {' ・ '}剩餘可領次數：<strong>{refillInfo.remainingCount} 次</strong>
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
+              <input
+                type="date"
+                className="input"
+                aria-label="修改慢箋下次領藥日期"
+                style={{ width: 'auto', minHeight: '40px', padding: '0.3rem 0.6rem' }}
+                value={refillInfo.nextDate}
+                onChange={(e) => onUpdateRefillDate && onUpdateRefillDate(e.target.value)}
+              />
+              <button
+                type="button"
+                className="btn btn-primary"
+                style={{ minHeight: '40px', padding: '0.35rem 0.85rem', fontSize: '0.86rem' }}
+                onClick={onCompleteRefill}
+              >
+                <CheckCircle2 size={16} />
+                已完成領藥（+28天）
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* 新增藥物表單 */}
       {showForm && (
         <section className="card" style={{ borderColor: 'var(--brand-primary)', borderWidth: '2px' }}>
@@ -579,7 +685,28 @@ export default function MedicationView({
                 return (
                   <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`}>
                     <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
-                      <PillGraphic name={med.name} appearance={med.pillAppearance} size={52} />
+                      {med.photoDataUrl ? (
+                        <button
+                          type="button"
+                          onClick={() => setPreviewPhoto({ name: med.name, src: med.photoDataUrl })}
+                          title="點擊放大檢視實體藥袋／藥丸照片"
+                          style={{
+                            border: '2px solid var(--brand-primary)',
+                            borderRadius: '12px',
+                            padding: 0,
+                            overflow: 'hidden',
+                            width: '56px',
+                            height: '56px',
+                            flexShrink: 0,
+                            cursor: 'pointer',
+                            background: '#fff',
+                          }}
+                        >
+                          <img src={med.photoDataUrl} alt={`${med.name} 實體照片`} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                        </button>
+                      ) : (
+                        <PillGraphic name={med.name} appearance={med.pillAppearance} size={52} />
+                      )}
                       <div>
                         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
                           <strong style={{ fontSize: '1.1rem' }}>{med.name}</strong>
@@ -601,6 +728,20 @@ export default function MedicationView({
                     </div>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+                      <label
+                        className="btn btn-secondary"
+                        title="上傳實體藥丸或藥袋照片方便長輩對照"
+                        style={{ minHeight: '42px', padding: '0.4rem 0.75rem', fontSize: '0.84rem', cursor: 'pointer' }}
+                      >
+                        <Camera size={16} />
+                        {med.photoDataUrl ? '換藥袋照' : '傳藥袋照'}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          style={{ display: 'none' }}
+                          onChange={(e) => handlePhotoFileChange(med.id, e)}
+                        />
+                      </label>
                       <button
                         type="button"
                         className="btn btn-secondary"
@@ -636,6 +777,25 @@ export default function MedicationView({
           </section>
         );
       })}
+
+      {/* 實體藥袋／藥丸照片放大預覽彈窗 */}
+      {previewPhoto && (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setPreviewPhoto(null)}>
+          <div className="modal-panel" style={{ maxWidth: '460px', textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
+              <h3 style={{ margin: 0 }}>{previewPhoto.name}（實體藥丸／藥袋對照）</h3>
+              <button type="button" className="btn btn-secondary" onClick={() => setPreviewPhoto(null)} aria-label="關閉預覽">
+                <X size={18} />
+              </button>
+            </div>
+            <img
+              src={previewPhoto.src}
+              alt={previewPhoto.name}
+              style={{ width: '100%', maxHeight: '60vh', objectFit: 'contain', borderRadius: 'var(--radius-md)' }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* 藥物劑量異常／用藥衝突確認彈窗 */}
       {pendingSubmit && (
