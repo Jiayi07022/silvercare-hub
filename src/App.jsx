@@ -154,6 +154,11 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toastMsg]);
 
+  // 切換分頁或長輩／家屬模式時自動捲回頁面最頂端，避免停在下方
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [activeTab, userRole]);
+
   // 動態追蹤頂部導覽列高度，確保右側隨滑動選單永遠不被遮擋
   useEffect(() => {
     const headerEl = document.querySelector('.accessibility-bar');
