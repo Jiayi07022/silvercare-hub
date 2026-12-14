@@ -259,14 +259,14 @@ export default function DashboardView({
             </div>
           </button>
 
-          <button type="button" className="senior-big-btn" onClick={() => onNavigate('resources')}>
+          <button type="button" className="senior-big-btn" onClick={() => onNavigate('ltc')}>
             <div className="brand-mark" style={{ width: '56px', height: '56px', background: 'var(--brand-primary)' }}>
               <MapPin size={30} />
             </div>
             <div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>看行程與社區據點</div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>長照補助與居家防跌</div>
               <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                待辦行程 {upcomingSchedules.length} 項
+                居家安全評分 {fallSafetyScore} 分
               </div>
             </div>
           </button>
@@ -395,12 +395,12 @@ export default function DashboardView({
 
         <div className="kpi-card">
           <div className="kpi-label">
-            <span>近期陪伴行程</span>
+            <span>居家防跌安全評分</span>
             <CalendarClock size={18} color="#7c3aed" />
           </div>
-          <div className="kpi-value">{upcomingSchedules.length} 項</div>
+          <div className="kpi-value">{fallSafetyScore} 分</div>
           <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-            {upcomingSchedules[0] ? `最近：${upcomingSchedules[0].title}` : '近期無待辦'}
+            {fallSafetyScore >= 85 ? '居家環境安全良好' : '建議至長照與防跌檢視'}
           </div>
         </div>
       </section>
@@ -463,32 +463,34 @@ export default function DashboardView({
         </section>
       </div>
 
-      {/* 近期行程與最新家屬交接 */}
+      {/* 常用小工具與最新家屬交接 */}
       <div className="grid-2">
         <section className="card">
           <div className="card-header">
             <h2 className="card-title">
               <CalendarClock size={20} color="#2563eb" />
-              即將到來陪伴與回診行程
+              長輩日常小工具與回診提醒
             </h2>
-            <button type="button" className="btn btn-secondary" style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.85rem' }} onClick={() => onNavigate('resources')}>
-              行程與資源
+            <button type="button" className="btn btn-secondary" style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.85rem' }} onClick={() => onNavigate('tools')}>
+              開啟日常小工具
             </button>
           </div>
-          {upcomingSchedules.length === 0 ? (
-            <p style={{ color: 'var(--text-muted)', margin: 0 }}>目前沒有待辦行程。</p>
-          ) : (
-            <div style={{ display: 'grid', gap: '0.65rem' }}>
-              {upcomingSchedules.map((sch) => (
-                <div key={sch.id} style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
-                  <div style={{ fontWeight: 700 }}>{sch.title}</div>
-                  <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                    {sch.date} {sch.time} ・ {sch.location}（{sch.companion}）
-                  </div>
+          <div style={{ display: 'grid', gap: '0.65rem' }}>
+            {nextClinic && (
+              <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'var(--bg-warm-soft)', border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 700 }}>🏥 {nextClinic.title}</div>
+                <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                  {nextClinic.date} {nextClinic.time} ・ {nextClinic.location}（記得帶健保卡與藥袋）
                 </div>
-              ))}
+              </div>
+            )}
+            <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
+              <div style={{ fontWeight: 700 }}>⏰ 計時器 ・ 🔖 記憶小本本 ・ 🧮 大字計算機</div>
+              <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
+                量血壓前靜坐倒數、查詢眼鏡／健保卡位置與買菜算帳都可直接開啟使用。
+              </div>
             </div>
-          )}
+          </div>
         </section>
 
         <section className="card">

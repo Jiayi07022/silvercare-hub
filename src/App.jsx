@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowUp,
   Calculator,
-  CalendarClock,
   ClipboardList,
   HeartPulse,
   Home,
@@ -23,7 +22,6 @@ import MedicationView from './components/MedicationView';
 import VitalsView from './components/VitalsView';
 import LongTermCareView, { FALL_SAFETY_ITEMS } from './components/LongTermCareView';
 import SeniorToolsView from './components/SeniorToolsView';
-import ResourcesView from './components/ResourcesView';
 import CareLogView from './components/CareLogView';
 import EmergencyModal from './components/EmergencyModal';
 import VoiceAssistantModal from './components/VoiceAssistantModal';
@@ -41,7 +39,6 @@ const NAV_ITEMS = [
   { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse },
   { id: 'ltc', label: '長照與防跌', shortLabel: '長照', icon: Calculator },
   { id: 'tools', label: '日常小工具', shortLabel: '工具', icon: Wrench },
-  { id: 'resources', label: '陪伴與資源', shortLabel: '資源', icon: CalendarClock },
   { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList },
 ];
 
@@ -698,14 +695,6 @@ export default function App() {
               }
               onTimerFinished={handleTimerFinished}
               onSpeakText={handleSpeak}
-            />
-          )}
-
-          {activeTab === 'resources' && (
-            <ResourcesView
-              schedules={schedules}
-              onToggleSchedule={handleToggleSchedule}
-              onAddSchedule={handleAddSchedule}
             />
           )}
 

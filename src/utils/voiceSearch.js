@@ -1,5 +1,3 @@
-import { SENIOR_RESOURCES } from '../data/initialData.js';
-
 // 常見銀髮口語關鍵字 → 功能捷徑對照表
 const FEATURE_INDEX = [
   {
@@ -15,10 +13,10 @@ const FEATURE_INDEX = [
     id: 'feat-clinic',
     category: '門診與回診',
     icon: '🏥',
-    title: '近期回診與陪伴行程',
-    desc: '看診記得攜帶「健保卡」與藥袋，查看回診時間與陪同人員',
-    keywords: ['健保卡', '回診', '看醫生', '門診', '醫院', '行程', '看診'],
-    action: { type: 'navigate', tab: 'resources' },
+    title: '回診想問醫師的問題清單與就醫報表',
+    desc: '看診記得攜帶「健保卡」與列印健康報表給醫師看',
+    keywords: ['健保卡', '回診', '看醫生', '門診', '醫院', '看診'],
+    action: { type: 'navigate', tab: 'vitals' },
   },
   {
     id: 'feat-sos',
@@ -127,18 +125,18 @@ export function searchVoiceMatches(rawQuery, { memoryNotes = [], medications = [
     }
   });
 
-  // 3. 比對陪伴與回診行程
+  // 3. 比對醫療回診提醒
   schedules.forEach((sch) => {
-    const text = `${sch.title} ${sch.location} ${sch.category} ${sch.companion}`.toLowerCase();
+    const text = `${sch.title} ${sch.location} ${sch.category}`.toLowerCase();
     if (text.includes(qLower)) {
       pushUnique({
         id: `sch-${sch.id}`,
-        category: '陪伴與回診',
+        category: '回診提醒',
         icon: '📅',
         title: sch.title,
         desc: `${sch.date} ${sch.time} ・ ${sch.location}`,
         speakOnSelect: `${sch.title}，時間是${sch.date} ${sch.time}，地點在${sch.location}。`,
-        action: { type: 'navigate', tab: 'resources' },
+        action: { type: 'navigate', tab: 'dashboard' },
       });
     }
   });
@@ -170,22 +168,6 @@ export function searchVoiceMatches(rawQuery, { memoryNotes = [], medications = [
       pushUnique({
         ...feat,
         speakOnSelect: `好的，馬上為您打開${feat.title}。`,
-      });
-    }
-  });
-
-  // 6. 比對在地銀髮資源
-  SENIOR_RESOURCES.forEach((res) => {
-    const text = `${res.name} ${res.category} ${res.district} ${res.tags.join(' ')}`.toLowerCase();
-    if (text.includes(qLower)) {
-      pushUnique({
-        id: `res-${res.id}`,
-        category: '在地資源',
-        icon: '📍',
-        title: res.name,
-        desc: `${res.category} ・ 電話 ${res.phone}`,
-        speakOnSelect: `${res.name}，電話是${res.phone}。`,
-        action: { type: 'navigate', tab: 'resources' },
       });
     }
   });

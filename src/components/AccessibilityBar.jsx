@@ -112,7 +112,7 @@ export default function AccessibilityBar({
             </div>
             <div>
               <div className="brand-title">樂齡守護 SilverCare Hub</div>
-              <div className="brand-sub">銀髮智慧照護與健康陪伴平台</div>
+              <div className="brand-sub">銀髮智慧健康照護平台</div>
             </div>
           </div>
 
