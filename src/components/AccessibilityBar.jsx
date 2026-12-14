@@ -3,6 +3,7 @@ import {
   Clock,
   Eye,
   HeartHandshake,
+  Mic,
   Palette,
   PhoneCall,
   RotateCcw,
@@ -50,6 +51,7 @@ export default function AccessibilityBar({
   setUserRole,
   isSpeaking,
   onToggleSpeakSummary,
+  onOpenVoiceAssistant,
   onOpenEmergency,
   onResetAccessibility,
 }) {
@@ -178,6 +180,17 @@ export default function AccessibilityBar({
             >
               <SlidersHorizontal size={16} />
               顏色／字體設定
+            </button>
+
+            {/* 語音辨識小幫手按鈕 */}
+            <button
+              type="button"
+              className="btn btn-primary"
+              style={{ minHeight: '38px', padding: '0.35rem 0.85rem', fontSize: '0.86rem' }}
+              onClick={onOpenVoiceAssistant}
+            >
+              <Mic size={16} />
+              語音找東西
             </button>
 
             {/* 語音播報按鈕 */}

@@ -26,6 +26,7 @@ import SeniorToolsView from './components/SeniorToolsView';
 import ResourcesView from './components/ResourcesView';
 import CareLogView from './components/CareLogView';
 import EmergencyModal from './components/EmergencyModal';
+import VoiceAssistantModal from './components/VoiceAssistantModal';
 import SplashScreen from './components/SplashScreen';
 import MascotCompanion from './components/MascotCompanion';
 import BackToTopButton from './components/BackToTopButton';
@@ -133,6 +134,7 @@ export default function App() {
   );
 
   const [showEmergency, setShowEmergency] = useState(false);
+  const [showVoiceAssistant, setShowVoiceAssistant] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [mascotPopup, setMascotPopup] = useState(null);
   const [fabHearts, setFabHearts] = useState(false);
@@ -563,6 +565,7 @@ export default function App() {
         setUserRole={setUserRole}
         isSpeaking={isSpeaking}
         onToggleSpeakSummary={handleToggleSpeakSummary}
+        onOpenVoiceAssistant={() => setShowVoiceAssistant(true)}
         onOpenEmergency={() => setShowEmergency(true)}
         onResetAccessibility={handleResetAccessibility}
       />
@@ -773,6 +776,32 @@ export default function App() {
         <SplashScreen
           elderNickname={ELDER_PROFILE.nickname}
           onFinish={handleFinishSplash}
+        />
+      )}
+
+      {showVoiceAssistant && (
+        <VoiceAssistantModal
+          stateBundle={{
+            elder: ELDER_PROFILE,
+            memoryNotes,
+            medications,
+            schedules,
+          }}
+          onSpeakText={handleSpeak}
+          onClose={() => setShowVoiceAssistant(false)}
+          onSelectResult={(item) => {
+            setShowVoiceAssistant(false);
+            if (item.action?.type === 'navigate' && item.action.tab) {
+              setActiveTab(item.action.tab);
+            } else if (item.action?.type === 'sos') {
+              setShowEmergency(true);
+            }
+            if (item.speakOnSelect) {
+              handleSpeak(item.speakOnSelect);
+            }
+            triggerFabHearts();
+            showToast(`已開啟：${item.title}`);
+          }}
         />
       )}
 
