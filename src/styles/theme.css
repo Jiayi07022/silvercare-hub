@@ -1,12 +1,43 @@
 :root {
   --font-scale: 1;
+  /* 預設主題：薄荷巧克力 Mint Chocolate */
+  --bg-page: #f2fbf7;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #e3f4ec;
+  --bg-accent-soft: #dcf5ea;
+  --bg-warm-soft: #f5ebe6;
+  --bg-danger-soft: #fdecec;
+  --bg-warning-soft: #fef6df;
+  --text-primary: #2f1d16;
+  --text-secondary: #53392e;
+  --text-muted: #765a4e;
+  --border-color: #cde7dc;
+  --border-strong: #9ccbb8;
+  --brand-primary: #1a936f;
+  --brand-primary-hover: #137457;
+  --brand-secondary: #6f4230;
+  --status-good: #15803d;
+  --status-warning: #b45309;
+  --status-danger: #b91c1c;
+  --chart-sys: #1a936f;
+  --chart-dia: #6f4230;
+  --chart-glucose: #0f766e;
+  --chart-warn: #c83e37;
+  --shadow-sm: 0 2px 10px rgba(47, 29, 22, 0.06);
+  --shadow-md: 0 10px 28px rgba(47, 29, 22, 0.12);
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 22px;
+  --focus-ring: 0 0 0 3px rgba(26, 147, 111, 0.4);
+}
+
+/* 更改顏色主題：溫暖奶茶 */
+html.theme-warm-milk {
   --bg-page: #faf7f2;
   --bg-surface: #ffffff;
   --bg-surface-alt: #f3ede2;
   --bg-accent-soft: #e6f4f1;
   --bg-warm-soft: #fef3e2;
-  --bg-danger-soft: #fdecec;
-  --bg-warning-soft: #fff7db;
   --text-primary: #1c242b;
   --text-secondary: #4a5568;
   --text-muted: #6b7280;
@@ -15,25 +46,35 @@
   --brand-primary: #146c5e;
   --brand-primary-hover: #0e5449;
   --brand-secondary: #c96a2b;
-  --status-good: #15803d;
-  --status-warning: #b45309;
-  --status-danger: #b91c1c;
-  --shadow-sm: 0 2px 8px rgba(28, 36, 43, 0.05);
-  --shadow-md: 0 8px 24px rgba(28, 36, 43, 0.08);
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 22px;
+  --chart-sys: #146c5e;
+  --chart-dia: #c96a2b;
+  --chart-glucose: #2563eb;
   --focus-ring: 0 0 0 3px rgba(20, 108, 94, 0.35);
 }
 
-html.font-large {
-  --font-scale: 1.15;
+/* 更改顏色主題：海洋護眼 */
+html.theme-ocean-calm {
+  --bg-page: #f0f6fc;
+  --bg-surface: #ffffff;
+  --bg-surface-alt: #e1eef9;
+  --bg-accent-soft: #dbeafe;
+  --bg-warm-soft: #e0f2fe;
+  --text-primary: #0f2537;
+  --text-secondary: #2d4a63;
+  --text-muted: #526e87;
+  --border-color: #c8ddf0;
+  --border-strong: #94b8da;
+  --brand-primary: #1d5fa7;
+  --brand-primary-hover: #164982;
+  --brand-secondary: #0f766e;
+  --chart-sys: #1d5fa7;
+  --chart-dia: #0f766e;
+  --chart-glucose: #4338ca;
+  --focus-ring: 0 0 0 3px rgba(29, 95, 167, 0.38);
 }
 
-html.font-xlarge {
-  --font-scale: 1.32;
-}
-
+/* 高對比黑金模式 */
+html.theme-high-contrast,
 html.high-contrast {
   --bg-page: #0b0f14;
   --bg-surface: #121923;
@@ -53,9 +94,65 @@ html.high-contrast {
   --status-good: #4ade80;
   --status-warning: #fbbf24;
   --status-danger: #f87171;
+  --chart-sys: #fde047;
+  --chart-dia: #38bdf8;
+  --chart-glucose: #4ade80;
+  --chart-warn: #f87171;
   --shadow-sm: none;
   --shadow-md: 0 0 0 1px #64748b;
   --focus-ring: 0 0 0 3px #fde047;
+}
+
+/* 色盲／色覺輔助模式：紅綠色覺輔助 (Okabe-Ito 藍/橘安全色盤) */
+html.cvd-rg {
+  --brand-primary: #0072b2;
+  --brand-primary-hover: #00588a;
+  --brand-secondary: #d55e00;
+  --status-good: #0072b2;
+  --status-warning: #b35900;
+  --status-danger: #a61c63;
+  --bg-accent-soft: #e1f0fa;
+  --bg-warning-soft: #fff2e0;
+  --bg-danger-soft: #fbe8f2;
+  --chart-sys: #0072b2;
+  --chart-dia: #d55e00;
+  --chart-glucose: #0072b2;
+  --chart-warn: #a61c63;
+}
+
+/* 色盲／色覺輔助模式：藍黃色覺輔助 (青綠/深紅高區辨色盤) */
+html.cvd-by {
+  --brand-primary: #0f766e;
+  --brand-primary-hover: #115e59;
+  --brand-secondary: #be123c;
+  --status-good: #0f766e;
+  --status-warning: #9f1239;
+  --status-danger: #be123c;
+  --bg-accent-soft: #ddf5f2;
+  --bg-warning-soft: #ffe4ea;
+  --bg-danger-soft: #ffdce4;
+  --chart-sys: #0f766e;
+  --chart-dia: #be123c;
+  --chart-glucose: #0f766e;
+  --chart-warn: #be123c;
+}
+
+/* 全色盲／全灰階高辨識 */
+html.cvd-mono {
+  filter: grayscale(100%) contrast(1.08);
+}
+
+/* 四段字體大小放大 */
+html.font-large {
+  --font-scale: 1.14;
+}
+
+html.font-xlarge {
+  --font-scale: 1.28;
+}
+
+html.font-xxlarge {
+  --font-scale: 1.44;
 }
 
 * {
@@ -108,10 +205,38 @@ textarea:focus-visible {
   border-bottom: 2px solid var(--border-color);
   padding: 0.65rem 1.25rem;
   display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.a11y-top-row {
+  display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.65rem;
+}
+
+.a11y-drawer {
+  background: var(--bg-surface-alt);
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.9rem;
+}
+
+.a11y-drawer-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.a11y-drawer-label {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--text-secondary);
 }
 
 .a11y-brand {
@@ -131,6 +256,7 @@ textarea:focus-visible {
   flex-shrink: 0;
 }
 
+html.theme-high-contrast .brand-mark,
 html.high-contrast .brand-mark {
   color: #0b0f14;
 }
@@ -155,6 +281,7 @@ html.high-contrast .brand-mark {
 
 .pill-group {
   display: inline-flex;
+  flex-wrap: wrap;
   background: var(--bg-surface-alt);
   border: 1px solid var(--border-color);
   border-radius: 999px;
@@ -183,6 +310,7 @@ html.high-contrast .brand-mark {
   color: #ffffff;
 }
 
+html.theme-high-contrast .pill-btn.active,
 html.high-contrast .pill-btn.active {
   color: #0b0f14;
 }
@@ -216,6 +344,7 @@ html.high-contrast .pill-btn.active {
   background: var(--brand-primary-hover);
 }
 
+html.theme-high-contrast .btn-primary,
 html.high-contrast .btn-primary {
   color: #0b0f14;
 }
@@ -235,6 +364,7 @@ html.high-contrast .btn-primary {
   color: #ffffff;
 }
 
+html.theme-high-contrast .btn-warm,
 html.high-contrast .btn-warm {
   color: #0b0f14;
 }
@@ -251,6 +381,14 @@ html.high-contrast .btn-warm {
 
 .btn-sos:hover {
   background: #b91c1c;
+}
+
+.swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  border: 1px solid rgba(0, 0, 0, 0.22);
 }
 
 /* Main Workspace Layout */
@@ -312,6 +450,7 @@ html.high-contrast .btn-warm {
   color: var(--brand-primary);
 }
 
+html.theme-high-contrast .nav-item.active,
 html.high-contrast .nav-item.active {
   background: var(--brand-primary);
   color: #0b0f14;
@@ -420,20 +559,35 @@ html.high-contrast .nav-item.active {
   font-weight: 700;
 }
 
+/* 使用符號前綴，確保色盲使用者不靠顏色也能辨識狀態 */
 .status-good {
   background: var(--bg-accent-soft);
   color: var(--status-good);
+  border: 1px solid currentColor;
+}
+.status-good::before {
+  content: '✓';
 }
 
 .status-warning,
 .status-caution {
   background: var(--bg-warning-soft);
   color: var(--status-warning);
+  border: 1px solid currentColor;
+}
+.status-warning::before,
+.status-caution::before {
+  content: '▲';
+  font-size: 0.72em;
 }
 
 .status-danger {
   background: var(--bg-danger-soft);
   color: var(--status-danger);
+  border: 1.5px solid currentColor;
+}
+.status-danger::before {
+  content: '⚠';
 }
 
 /* Senior Mode Hero */

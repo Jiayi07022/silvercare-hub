@@ -1,109 +1,221 @@
-import React from 'react';
-import { Eye, HeartHandshake, PhoneCall, UserRound, Users, Volume2, VolumeX } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Accessibility,
+  ChevronDown,
+  ChevronUp,
+  Eye,
+  HeartHandshake,
+  Palette,
+  PhoneCall,
+  RotateCcw,
+  UserRound,
+  Users,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
+
+const THEME_OPTIONS = [
+  { id: 'mint-choco', label: '薄荷巧克力', dotA: '#1a936f', dotB: '#6f4230' },
+  { id: 'warm-milk', label: '溫暖奶茶', dotA: '#146c5e', dotB: '#c96a2b' },
+  { id: 'ocean-calm', label: '海洋護眼', dotA: '#1d5fa7', dotB: '#0f766e' },
+  { id: 'high-contrast', label: '高對比黑金', dotA: '#0b0f14', dotB: '#fde047' },
+];
+
+const CVD_OPTIONS = [
+  { id: 'none', label: '一般色覺' },
+  { id: 'rg', label: '紅綠色覺輔助（藍/橘）' },
+  { id: 'by', label: '藍黃色覺輔助（青/紅）' },
+  { id: 'mono', label: '全灰階高辨識' },
+];
+
+const FONT_OPTIONS = [
+  { id: 'normal', label: '標準 A' },
+  { id: 'large', label: '大字 A+' },
+  { id: 'xlarge', label: '特大 A++' },
+  { id: 'xxlarge', label: '超大 A+++' },
+];
 
 export default function AccessibilityBar({
   fontSize,
   setFontSize,
-  highContrast,
-  setHighContrast,
+  colorTheme,
+  setColorTheme,
+  cvdMode,
+  setCvdMode,
   userRole,
   setUserRole,
   isSpeaking,
   onToggleSpeakSummary,
   onOpenEmergency,
+  onResetAccessibility,
 }) {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const isHighContrast = colorTheme === 'high-contrast';
+
   return (
     <header className="accessibility-bar" role="banner">
-      <div className="a11y-brand">
-        <div className="brand-mark" aria-hidden="true">
-          <HeartHandshake size={24} strokeWidth={2.3} />
+      <div className="a11y-top-row">
+        <div className="a11y-brand">
+          <div className="brand-mark" aria-hidden="true">
+            <HeartHandshake size={24} strokeWidth={2.3} />
+          </div>
+          <div>
+            <div className="brand-title">樂齡守護 SilverCare Hub</div>
+            <div className="brand-sub">銀髮智慧照護與健康陪伴平台</div>
+          </div>
         </div>
-        <div>
-          <div className="brand-title">樂齡守護 SilverCare Hub</div>
-          <div className="brand-sub">銀髮智慧照護與健康陪伴平台</div>
+
+        <div className="a11y-controls" aria-label="無障礙與檢視模式設定">
+          {/* 雙視角切換：長輩模式 vs 家屬看板 */}
+          <div className="pill-group" role="group" aria-label="使用模式切換">
+            <button
+              type="button"
+              className={`pill-btn ${userRole === 'senior' ? 'active' : ''}`}
+              onClick={() => setUserRole('senior')}
+              aria-pressed={userRole === 'senior'}
+            >
+              <UserRound size={16} />
+              長輩模式
+            </button>
+            <button
+              type="button"
+              className={`pill-btn ${userRole === 'caregiver' ? 'active' : ''}`}
+              onClick={() => setUserRole('caregiver')}
+              aria-pressed={userRole === 'caregiver'}
+            >
+              <Users size={16} />
+              家屬看板
+            </button>
+          </div>
+
+          {/* 快速字體大小切換 */}
+          <div className="pill-group" role="group" aria-label="字體大小快速切換">
+            {FONT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`pill-btn ${fontSize === opt.id ? 'active' : ''}`}
+                onClick={() => setFontSize(opt.id)}
+                aria-label={opt.label}
+              >
+                {opt.label.split(' ')[1]}
+              </button>
+            ))}
+          </div>
+
+          {/* 高對比一鍵切換 */}
+          <button
+            type="button"
+            className={`btn ${isHighContrast ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
+            onClick={() => setColorTheme(isHighContrast ? 'mint-choco' : 'high-contrast')}
+            aria-pressed={isHighContrast}
+          >
+            <Eye size={16} />
+            {isHighContrast ? '恢復薄荷巧克' : '高對比'}
+          </button>
+
+          {/* 展開更多無障礙設定（色盲輔助、換色、超大字體） */}
+          <button
+            type="button"
+            className={`btn ${drawerOpen || cvdMode !== 'none' ? 'btn-warm' : 'btn-secondary'}`}
+            style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
+            onClick={() => setDrawerOpen((prev) => !prev)}
+            aria-expanded={drawerOpen}
+          >
+            <Accessibility size={16} />
+            無障礙／換色
+            {drawerOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </button>
+
+          {/* 語音播報按鈕 */}
+          <button
+            type="button"
+            className={`btn ${isSpeaking ? 'btn-warm' : 'btn-secondary'}`}
+            style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
+            onClick={onToggleSpeakSummary}
+          >
+            {isSpeaking ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            {isSpeaking ? '停止語音' : '語音播報'}
+          </button>
+
+          {/* 緊急 SOS 按鈕 */}
+          <button type="button" className="btn btn-sos" onClick={onOpenEmergency}>
+            <PhoneCall size={17} />
+            緊急 SOS
+          </button>
         </div>
       </div>
 
-      <div className="a11y-controls" aria-label="無障礙與檢視模式設定">
-        {/* 雙視角切換：長輩簡易模式 vs 家屬照護模式 */}
-        <div className="pill-group" role="group" aria-label="使用模式切換">
-          <button
-            type="button"
-            className={`pill-btn ${userRole === 'senior' ? 'active' : ''}`}
-            onClick={() => setUserRole('senior')}
-            aria-pressed={userRole === 'senior'}
-          >
-            <UserRound size={16} />
-            長輩模式
-          </button>
-          <button
-            type="button"
-            className={`pill-btn ${userRole === 'caregiver' ? 'active' : ''}`}
-            onClick={() => setUserRole('caregiver')}
-            aria-pressed={userRole === 'caregiver'}
-          >
-            <Users size={16} />
-            家屬看板
-          </button>
+      {/* 展開式無障礙與視覺偏好設定面板 */}
+      {drawerOpen && (
+        <div className="a11y-drawer" role="region" aria-label="進階無障礙與色彩設定面板">
+          <div className="a11y-drawer-group">
+            <div className="a11y-drawer-label">
+              <Palette size={15} style={{ verticalAlign: 'middle', marginRight: '0.3rem' }} />
+              網頁配色主題（更改顏色）
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+              {THEME_OPTIONS.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  className={`pill-btn ${colorTheme === t.id ? 'active' : ''}`}
+                  style={{ border: '1px solid var(--border-strong)', background: colorTheme === t.id ? undefined : 'var(--bg-surface)' }}
+                  onClick={() => setColorTheme(t.id)}
+                >
+                  <span className="swatch-dot" style={{ background: `linear-gradient(135deg, ${t.dotA} 50%, ${t.dotB} 50%)` }} />
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="a11y-drawer-group">
+            <div className="a11y-drawer-label">色盲／色覺障礙友善模式（搭配符號識別）</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
+              {CVD_OPTIONS.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={`pill-btn ${cvdMode === c.id ? 'active' : ''}`}
+                  style={{ border: '1px solid var(--border-strong)', background: cvdMode === c.id ? undefined : 'var(--bg-surface)' }}
+                  onClick={() => setCvdMode(c.id)}
+                >
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="a11y-drawer-group">
+            <div className="a11y-drawer-label">長輩字體放大（4 段調整）與快速復原</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+              {FONT_OPTIONS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`pill-btn ${fontSize === f.id ? 'active' : ''}`}
+                  style={{ border: '1px solid var(--border-strong)', background: fontSize === f.id ? undefined : 'var(--bg-surface)' }}
+                  onClick={() => setFontSize(f.id)}
+                >
+                  {f.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ minHeight: '36px', padding: '0.3rem 0.7rem', fontSize: '0.82rem' }}
+                onClick={onResetAccessibility}
+              >
+                <RotateCcw size={14} />
+                恢復薄荷巧克預設
+              </button>
+            </div>
+          </div>
         </div>
-
-        {/* 字體大小 3 段調整 */}
-        <div className="pill-group" role="group" aria-label="字體大小切換">
-          <button
-            type="button"
-            className={`pill-btn ${fontSize === 'normal' ? 'active' : ''}`}
-            onClick={() => setFontSize('normal')}
-            aria-label="標準字體"
-          >
-            A
-          </button>
-          <button
-            type="button"
-            className={`pill-btn ${fontSize === 'large' ? 'active' : ''}`}
-            onClick={() => setFontSize('large')}
-            aria-label="樂齡大字"
-          >
-            A+
-          </button>
-          <button
-            type="button"
-            className={`pill-btn ${fontSize === 'xlarge' ? 'active' : ''}`}
-            onClick={() => setFontSize('xlarge')}
-            aria-label="特大字體"
-          >
-            A++
-          </button>
-        </div>
-
-        {/* 高對比模式 */}
-        <button
-          type="button"
-          className={`btn ${highContrast ? 'btn-primary' : 'btn-secondary'}`}
-          style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
-          onClick={() => setHighContrast((prev) => !prev)}
-          aria-pressed={highContrast}
-        >
-          <Eye size={16} />
-          {highContrast ? '護眼模式' : '高對比'}
-        </button>
-
-        {/* 語音播報按鈕 */}
-        <button
-          type="button"
-          className={`btn ${isSpeaking ? 'btn-warm' : 'btn-secondary'}`}
-          style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
-          onClick={onToggleSpeakSummary}
-        >
-          {isSpeaking ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          {isSpeaking ? '停止語音' : '語音播報'}
-        </button>
-
-        {/* 緊急 SOS 按鈕 */}
-        <button type="button" className="btn btn-sos" onClick={onOpenEmergency}>
-          <PhoneCall size={17} />
-          緊急 SOS
-        </button>
-      </div>
+      )}
     </header>
   );
 }

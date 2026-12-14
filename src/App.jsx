@@ -41,7 +41,8 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('dashboard');
   const [fontSize, setFontSize] = useState(saved?.fontSize || 'normal');
-  const [highContrast, setHighContrast] = useState(saved?.highContrast || false);
+  const [colorTheme, setColorTheme] = useState(saved?.colorTheme || (saved?.highContrast ? 'high-contrast' : 'mint-choco'));
+  const [cvdMode, setCvdMode] = useState(saved?.cvdMode || 'none');
   const [userRole, setUserRole] = useState(saved?.userRole || 'caregiver');
 
   const [medications, setMedications] = useState(saved?.medications || INITIAL_MEDICATIONS);
@@ -63,14 +64,33 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [toastMsg]);
 
-  // 套用全域無障礙字體大小與高對比主題
+  // 套用全域無障礙字體大小、配色主題與色覺輔助模式
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.remove('font-large', 'font-xlarge', 'high-contrast');
+    root.classList.remove(
+      'font-large',
+      'font-xlarge',
+      'font-xxlarge',
+      'high-contrast',
+      'theme-mint-choco',
+      'theme-warm-milk',
+      'theme-ocean-calm',
+      'theme-high-contrast',
+      'cvd-rg',
+      'cvd-by',
+      'cvd-mono'
+    );
     if (fontSize === 'large') root.classList.add('font-large');
     if (fontSize === 'xlarge') root.classList.add('font-xlarge');
-    if (highContrast) root.classList.add('high-contrast');
-  }, [fontSize, highContrast]);
+    if (fontSize === 'xxlarge') root.classList.add('font-xxlarge');
+
+    if (colorTheme && colorTheme !== 'mint-choco') {
+      root.classList.add(`theme-${colorTheme}`);
+    }
+    if (cvdMode && cvdMode !== 'none') {
+      root.classList.add(`cvd-${cvdMode}`);
+    }
+  }, [fontSize, colorTheme, cvdMode]);
 
   // 自動儲存至 localStorage
   useEffect(() => {
@@ -79,7 +99,8 @@ export default function App() {
         STORAGE_KEY,
         JSON.stringify({
           fontSize,
-          highContrast,
+          colorTheme,
+          cvdMode,
           userRole,
           medications,
           vitals,
@@ -90,7 +111,7 @@ export default function App() {
     } catch {
       // ignore quota errors
     }
-  }, [fontSize, highContrast, userRole, medications, vitals, schedules, careLogs]);
+  }, [fontSize, colorTheme, cvdMode, userRole, medications, vitals, schedules, careLogs]);
 
   const handleSpeak = (text) => {
     const ok = speakText(text, {
@@ -199,18 +220,28 @@ export default function App() {
     showToast('已還原為系統預設展示資料');
   };
 
+  const handleResetAccessibility = () => {
+    setFontSize('normal');
+    setColorTheme('mint-choco');
+    setCvdMode('none');
+    showToast('已恢復「薄荷巧克力」預設視覺設定');
+  };
+
   return (
     <div className="app-shell">
       <AccessibilityBar
         fontSize={fontSize}
         setFontSize={setFontSize}
-        highContrast={highContrast}
-        setHighContrast={setHighContrast}
+        colorTheme={colorTheme}
+        setColorTheme={setColorTheme}
+        cvdMode={cvdMode}
+        setCvdMode={setCvdMode}
         userRole={userRole}
         setUserRole={setUserRole}
         isSpeaking={isSpeaking}
         onToggleSpeakSummary={handleToggleSpeakSummary}
         onOpenEmergency={() => setShowEmergency(true)}
+        onResetAccessibility={handleResetAccessibility}
       />
 
       <div className="workspace-body">

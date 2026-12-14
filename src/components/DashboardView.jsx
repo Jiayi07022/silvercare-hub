@@ -114,7 +114,7 @@ export default function DashboardView({
         {/* 長輩大按鈕功能捷徑 */}
         <section className="senior-action-grid" aria-label="快速功能選單">
           <button type="button" className="senior-big-btn" onClick={() => onNavigate('vitals')}>
-            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#146c5e' }}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: 'var(--brand-primary)' }}>
               <HeartPulse size={30} />
             </div>
             <div>
@@ -126,7 +126,7 @@ export default function DashboardView({
           </button>
 
           <button type="button" className="senior-big-btn" onClick={() => onNavigate('meds')}>
-            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#c96a2b' }}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: 'var(--brand-secondary)' }}>
               <Pill size={30} />
             </div>
             <div>
@@ -138,7 +138,7 @@ export default function DashboardView({
           </button>
 
           <button type="button" className="senior-big-btn" onClick={() => onNavigate('resources')}>
-            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#2563eb' }}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: 'var(--brand-primary)' }}>
               <MapPin size={30} />
             </div>
             <div>
@@ -150,7 +150,7 @@ export default function DashboardView({
           </button>
 
           <button type="button" className="senior-big-btn" onClick={() => onNavigate('logs')}>
-            <div className="brand-mark" style={{ width: '56px', height: '56px', background: '#7c3aed' }}>
+            <div className="brand-mark" style={{ width: '56px', height: '56px', background: 'var(--brand-secondary)' }}>
               <ClipboardList size={30} />
             </div>
             <div>

@@ -55,22 +55,22 @@ export default function VitalsChart({ data, mode = 'bp' }) {
         <div className="tag-list">
           {isBp ? (
             <>
-              <span className="tag" style={{ borderColor: '#146c5e', color: '#146c5e' }}>
+              <span className="tag" style={{ borderColor: 'var(--chart-sys)', color: 'var(--chart-sys)' }}>
                 ● 收縮壓 (mmHg)
               </span>
-              <span className="tag" style={{ borderColor: '#c96a2b', color: '#c96a2b' }}>
-                ● 舒張壓 (mmHg)
+              <span className="tag" style={{ borderColor: 'var(--chart-dia)', color: 'var(--chart-dia)' }}>
+                ◆ 舒張壓 (mmHg)
               </span>
-              <span className="tag" style={{ borderColor: '#dc2626', color: '#dc2626' }}>
+              <span className="tag" style={{ borderColor: 'var(--chart-warn)', color: 'var(--chart-warn)' }}>
                 --- 警戒線 140
               </span>
             </>
           ) : (
             <>
-              <span className="tag" style={{ borderColor: '#2563eb', color: '#2563eb' }}>
+              <span className="tag" style={{ borderColor: 'var(--chart-glucose)', color: 'var(--chart-glucose)' }}>
                 ● 血糖值 (mg/dL)
               </span>
-              <span className="tag" style={{ borderColor: '#dc2626', color: '#dc2626' }}>
+              <span className="tag" style={{ borderColor: 'var(--chart-warn)', color: 'var(--chart-warn)' }}>
                 --- 空腹注意線 126
               </span>
             </>
@@ -125,19 +125,26 @@ export default function VitalsChart({ data, mode = 'bp' }) {
           x2={width - pad.right}
           y1={yPos(warnThreshold)}
           y2={yPos(warnThreshold)}
-          stroke="#dc2626"
-          strokeWidth="1.5"
+          stroke="var(--chart-warn)"
+          strokeWidth="1.8"
           strokeDasharray="6 4"
         />
 
-        {/* 折線 */}
+        {/* 折線（舒張壓使用虛線區分，兼顧色覺障礙識別） */}
         {isBp ? (
           <>
-            <path d={buildPath((d) => d.systolic)} fill="none" stroke="#146c5e" strokeWidth="3.2" strokeLinecap="round" />
-            <path d={buildPath((d) => d.diastolic)} fill="none" stroke="#c96a2b" strokeWidth="3.2" strokeLinecap="round" />
+            <path d={buildPath((d) => d.systolic)} fill="none" stroke="var(--chart-sys)" strokeWidth="3.2" strokeLinecap="round" />
+            <path
+              d={buildPath((d) => d.diastolic)}
+              fill="none"
+              stroke="var(--chart-dia)"
+              strokeWidth="3.2"
+              strokeDasharray="7 4"
+              strokeLinecap="round"
+            />
           </>
         ) : (
-          <path d={buildPath((d) => d.glucose)} fill="none" stroke="#2563eb" strokeWidth="3.2" strokeLinecap="round" />
+          <path d={buildPath((d) => d.glucose)} fill="none" stroke="var(--chart-glucose)" strokeWidth="3.2" strokeLinecap="round" />
         )}
 
         {/* 節點與日期標籤 */}
@@ -168,15 +175,17 @@ export default function VitalsChart({ data, mode = 'bp' }) {
                     cx={cx}
                     cy={yPos(item.systolic)}
                     r={isSelected ? 7 : 5}
-                    fill={item.systolic >= 140 ? '#dc2626' : '#146c5e'}
+                    fill={item.systolic >= 140 ? 'var(--chart-warn)' : 'var(--chart-sys)'}
                     stroke="#ffffff"
                     strokeWidth="2"
                   />
-                  <circle
-                    cx={cx}
-                    cy={yPos(item.diastolic)}
-                    r={isSelected ? 6.5 : 4.5}
-                    fill="#c96a2b"
+                  <rect
+                    x={cx - (isSelected ? 5.5 : 4)}
+                    y={yPos(item.diastolic) - (isSelected ? 5.5 : 4)}
+                    width={isSelected ? 11 : 8}
+                    height={isSelected ? 11 : 8}
+                    rx="2"
+                    fill="var(--chart-dia)"
                     stroke="#ffffff"
                     strokeWidth="2"
                   />
@@ -186,7 +195,7 @@ export default function VitalsChart({ data, mode = 'bp' }) {
                   cx={cx}
                   cy={yPos(item.glucose)}
                   r={isSelected ? 7 : 5}
-                  fill={item.glucose >= 126 ? '#dc2626' : '#2563eb'}
+                  fill={item.glucose >= 126 ? 'var(--chart-warn)' : 'var(--chart-glucose)'}
                   stroke="#ffffff"
                   strokeWidth="2"
                 />

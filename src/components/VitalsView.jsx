@@ -8,13 +8,22 @@ import {
   validateVitalForm,
 } from '../utils/healthHelpers';
 import VitalsChart from './VitalsChart';
+import ValidationAlertModal from './ValidationAlertModal';
 
 const BLOCKED_NUMBER_KEYS = new Set(['e', 'E', '+', '-']);
+const FIELD_INPUT_IDS = {
+  systolic: 'bp-sys',
+  diastolic: 'bp-dia',
+  pulse: 'pulse',
+  glucose: 'glucose',
+  weight: 'weight',
+};
 
 export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
   const [chartMode, setChartMode] = useState('bp');
   const [rangeDays, setRangeDays] = useState(7);
   const [errors, setErrors] = useState({});
+  const [modalErrors, setModalErrors] = useState(null);
   const [form, setForm] = useState({
     systolic: '130',
     diastolic: '80',
@@ -56,12 +65,14 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
     const validation = validateVitalForm(form);
     if (!validation.valid) {
       setErrors(validation.errors);
+      setModalErrors(validation.errors);
       const firstError = Object.values(validation.errors)[0];
-      onSpeakText(`數值輸入有誤，無法儲存。${firstError}`);
+      onSpeakText(`數值輸入好像打錯囉！${firstError}`);
       return;
     }
 
     setErrors({});
+    setModalErrors(null);
     const now = new Date();
     const mm = String(now.getMonth() + 1).padStart(2, '0');
     const dd = String(now.getDate()).padStart(2, '0');
@@ -87,10 +98,28 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
     onSpeakText(`已紀錄血壓 ${newRecord.systolic} 除以 ${newRecord.diastolic}，${evalResult.label}。`);
   };
 
+  const handleCloseErrorModal = () => {
+    const firstKey = modalErrors ? Object.keys(modalErrors)[0] : null;
+    setModalErrors(null);
+    if (firstKey && FIELD_INPUT_IDS[firstKey]) {
+      setTimeout(() => {
+        const el = document.getElementById(FIELD_INPUT_IDS[firstKey]);
+        if (el) el.focus();
+      }, 40);
+    }
+  };
+
   const chartData = vitals.slice(-rangeDays);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {modalErrors && (
+        <ValidationAlertModal
+          errors={modalErrors}
+          onClose={handleCloseErrorModal}
+          onSpeak={onSpeakText}
+        />
+      )}
       {/* 標題與列印/匯出報表工具 */}
       <section className="card">
         <div className="card-header" style={{ marginBottom: '0.6rem' }}>
