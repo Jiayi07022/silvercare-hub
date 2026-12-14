@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import mascotHead from '../assets/mascot-head.png';
 
 /**
@@ -6,19 +6,21 @@ import mascotHead from '../assets/mascot-head.png';
  */
 export default function SplashScreen({ elderNickname, onFinish }) {
   const [fadingOut, setFadingOut] = useState(false);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
 
   useEffect(() => {
     const fadeTimer = setTimeout(() => setFadingOut(true), 1750);
-    const doneTimer = setTimeout(() => onFinish(), 2250);
+    const doneTimer = setTimeout(() => onFinishRef.current(), 2250);
     return () => {
       clearTimeout(fadeTimer);
       clearTimeout(doneTimer);
     };
-  }, [onFinish]);
+  }, []);
 
   const handleSkip = () => {
     setFadingOut(true);
-    setTimeout(() => onFinish(), 220);
+    setTimeout(() => onFinishRef.current(), 220);
   };
 
   return (

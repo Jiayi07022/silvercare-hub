@@ -30,6 +30,32 @@ const NAV_ITEMS = [
   { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList },
 ];
 
+function getTimeGreetingData() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 11) {
+    return {
+      greeting: '早上好呀！',
+      careTip: '早晨起床記得放慢動作，先量一下血壓，吃完早餐再按時配溫開水吃藥喔～',
+    };
+  }
+  if (hour >= 11 && hour < 14) {
+    return {
+      greeting: '中午好呀！',
+      careTip: '午餐時間記得細嚼慢嚥，飯後別忘了看看今日用藥清單有沒有要打卡的藥物喔～',
+    };
+  }
+  if (hour >= 14 && hour < 18) {
+    return {
+      greeting: '下午好呀！',
+      careTip: '午後光線柔和，很適合起來散散步、伸展筋骨，也別忘了多喝幾口溫開水喔～',
+    };
+  }
+  return {
+    greeting: '晚上好呀！',
+    careTip: '夜深了辛苦您今天好好照顧自己，睡前用藥後記得早點放鬆休息喔～',
+  };
+}
+
 function loadSavedState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -216,25 +242,36 @@ export default function App() {
     }
   };
 
-  const handleOpenManualMascotTip = () => {
+  const buildGreetingPopup = () => {
     const latest = vitals[vitals.length - 1];
     const adherence = getMedAdherence(medications);
     const pendingCount = adherence.total - adherence.taken;
-    setMascotPopup({
+    const { greeting, careTip } = getTimeGreetingData();
+    const medStatus =
+      pendingCount > 0
+        ? `今天還有 ${pendingCount} 次用藥提醒還沒打卡。`
+        : '今天的藥物都已經全數吃完囉，太棒了！';
+    const vitalStatus = latest
+      ? `最近一次血壓為 ${latest.systolic}/${latest.diastolic} mmHg。`
+      : '';
+
+    return {
       hasAnomaly: false,
-      showHearts: true,
+      showHearts: false,
       severity: 'normal',
-      title: `${ELDER_PROFILE.nickname}，栗嘻嘻一直陪著您喔！`,
-      message:
-        pendingCount > 0
-          ? `今天還有 ${pendingCount} 次藥還沒吃，記得按時配溫開水服用～${
-              latest ? `最近血壓是 ${latest.systolic}/${latest.diastolic} mmHg。` : ''
-            }`
-          : `今天的藥都吃完了，超級棒！${
-              latest ? `最近血壓是 ${latest.systolic}/${latest.diastolic} mmHg，記得多喝水伸展身體喔～` : ''
-            }`,
+      title: `${greeting} ${ELDER_PROFILE.nickname}～`,
+      message: `${careTip} ${medStatus}${vitalStatus}`,
       comparisons: [],
-    });
+    };
+  };
+
+  const handleOpenManualMascotTip = () => {
+    setMascotPopup({ ...buildGreetingPopup(), showHearts: true });
+  };
+
+  const handleFinishSplash = () => {
+    setShowSplash(false);
+    setMascotPopup(buildGreetingPopup());
   };
 
   const handleToggleSchedule = (schId) => {
@@ -453,7 +490,7 @@ export default function App() {
       {showSplash && (
         <SplashScreen
           elderNickname={ELDER_PROFILE.nickname}
-          onFinish={() => setShowSplash(false)}
+          onFinish={handleFinishSplash}
         />
       )}
 
