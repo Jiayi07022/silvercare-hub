@@ -295,6 +295,87 @@ html.high-contrast .brand-mark {
   color: var(--text-muted);
 }
 
+.a11y-controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+}
+
+.header-env-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.env-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  background: var(--bg-surface-alt);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  min-height: 36px;
+}
+
+.env-weather-btn {
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.env-weather-btn:hover {
+  border-color: var(--brand-primary);
+}
+
+.dress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.32rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 800;
+  min-height: 36px;
+  border: 1.5px solid transparent;
+}
+
+.dress-cold {
+  background: #e0f2fe;
+  border-color: #0284c7;
+  color: #0c4a6e;
+}
+
+.dress-cool {
+  background: var(--bg-accent-soft);
+  border-color: var(--brand-primary);
+  color: var(--text-primary);
+}
+
+.dress-comfort {
+  background: var(--bg-accent-soft);
+  border-color: var(--status-good);
+  color: var(--status-good);
+}
+
+.dress-hot {
+  background: var(--bg-warning-soft);
+  border-color: var(--status-danger);
+  color: var(--status-danger);
+}
+
+html.theme-high-contrast .dress-cold,
+html.high-contrast .dress-cold {
+  background: #0c4a6e;
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
 .a11y-controls {
   display: flex;
   flex-wrap: wrap;

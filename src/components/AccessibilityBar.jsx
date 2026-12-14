@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Accessibility,
   ChevronDown,
   ChevronUp,
+  Clock,
   Eye,
   HeartHandshake,
   Palette,
@@ -13,6 +14,7 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react';
+import { fetchTaipeiWeather, getClothingAdvice, mapWeatherCode } from '../utils/weather';
 
 const THEME_OPTIONS = [
   { id: 'pink-blossom', label: '櫻花粉', dotA: '#d14d7f', dotB: '#fbe7ef' },
@@ -52,6 +54,49 @@ export default function AccessibilityBar({
   onResetAccessibility,
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  const [liveWeather, setLiveWeather] = useState({ temp: 19, code: 2, isLive: false });
+  const [weatherDemoMode, setWeatherDemoMode] = useState('auto'); // 'auto' | 'cold' | 'hot'
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchTaipeiWeather()
+      .then((info) => {
+        if (active) setLiveWeather(info);
+      })
+      .catch(() => {
+        // 離線或阻擋時維持預設參考氣溫
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const displayTemp =
+    weatherDemoMode === 'cold' ? 13 : weatherDemoMode === 'hot' ? 32 : liveWeather.temp;
+  const displayCode =
+    weatherDemoMode === 'cold' ? 3 : weatherDemoMode === 'hot' ? 0 : liveWeather.code;
+  const weatherMeta = mapWeatherCode(displayCode);
+  const dressAdvice = getClothingAdvice(displayTemp);
+
+  const cycleWeatherPreview = () => {
+    setWeatherDemoMode((prev) => (prev === 'auto' ? 'cold' : prev === 'cold' ? 'hot' : 'auto'));
+  };
+
+  const formattedTime = now.toLocaleString('zh-TW', {
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
 
   const isHighContrast = colorTheme === 'high-contrast';
 
@@ -68,6 +113,37 @@ export default function AccessibilityBar({
           </div>
         </div>
 
+        {/* 即時時間、天氣符號、溫度與穿著提醒 */}
+        <div className="header-env-strip" aria-label="現在時間與天氣穿著提醒">
+          <div className="env-pill">
+            <Clock size={16} color="var(--brand-primary)" />
+            <span>{formattedTime}</span>
+          </div>
+
+          <button
+            type="button"
+            className="env-pill env-weather-btn"
+            onClick={cycleWeatherPreview}
+            title="點擊可試看天冷／炎熱時的穿著提醒切換"
+            aria-label={`目前天氣 ${weatherMeta.label} ${displayTemp} 度，點擊可試看不同溫度穿著提醒`}
+          >
+            <span style={{ fontSize: '1.15rem', lineHeight: 1 }} aria-hidden="true">
+              {weatherMeta.symbol}
+            </span>
+            <span>
+              台北 {displayTemp}°C {weatherMeta.label}
+              {weatherDemoMode !== 'auto' ? '（試看）' : ''}
+            </span>
+          </button>
+
+          <div className={`dress-pill dress-${dressAdvice.level}`} role="status">
+            <span aria-hidden="true">{dressAdvice.icon}</span>
+            <span>{dressAdvice.shortText}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="a11y-controls-row">
         <div className="a11y-controls" aria-label="無障礙與檢視模式設定">
           {/* 雙視角切換：長輩模式 vs 家屬看板 */}
           <div className="pill-group" role="group" aria-label="使用模式切換">
