@@ -438,6 +438,7 @@ export default function App() {
 
           {activeTab === 'meds' && (
             <MedicationView
+              elder={ELDER_PROFILE}
               medications={medications}
               onToggleMed={handleToggleMed}
               onAddMed={handleAddMed}
@@ -445,6 +446,16 @@ export default function App() {
               onResetTodayMeds={handleResetTodayMeds}
               onSpeakText={handleSpeak}
               onNotify={showToast}
+              onMascotWarn={(warn) =>
+                setMascotPopup({
+                  hasAnomaly: true,
+                  showHearts: false,
+                  severity: warn.severity,
+                  title: warn.title,
+                  message: warn.message,
+                  comparisons: [],
+                })
+              }
             />
           )}
 

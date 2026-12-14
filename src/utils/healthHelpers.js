@@ -145,6 +145,242 @@ export function detectVitalAnomaly(newRecord, historyVitals = [], nickname = '�
   };
 }
 
+// 常見銀髮慢性病單次口服劑量安全範圍表 (mg)
+const DRUG_DOSE_RULES = [
+  { keywords: ['脈優', 'norvasc', 'amlodipine'], minMg: 2.5, maxMg: 10, name: '脈優 Norvasc' },
+  { keywords: ['得安穩', 'diovan', 'valsartan'], minMg: 40, maxMg: 320, warnAboveMg: 160, name: '得安穩 Diovan' },
+  { keywords: ['康肯', 'concor', 'bisoprolol'], minMg: 1.25, maxMg: 10, name: '康肯 Concor' },
+  { keywords: ['庫魯化', 'glucophage', 'metformin'], minMg: 250, maxMg: 1000, name: '庫魯化 Glucophage' },
+  { keywords: ['佳糖維', 'januvia', 'sitagliptin'], minMg: 25, maxMg: 100, name: '佳糖維 Januvia' },
+  { keywords: ['恩排糖', 'jardiance', 'empagliflozin'], minMg: 5, maxMg: 25, name: '恩排糖 Jardiance' },
+  { keywords: ['冠脂妥', 'crestor', 'rosuvastatin'], minMg: 5, maxMg: 40, warnAboveMg: 20, name: '冠脂妥 Crestor' },
+  { keywords: ['伯基', 'bokey', 'aspirin'], minMg: 50, maxMg: 325, warnAboveMg: 100, name: '伯基 Aspirin' },
+  { keywords: ['保栓通', 'plavix', 'clopidogrel'], minMg: 75, maxMg: 150, warnAboveMg: 75, name: '保栓通 Plavix' },
+  { keywords: ['耐適恩', 'nexium', 'esomeprazole'], minMg: 20, maxMg: 40, name: '耐適恩 Nexium' },
+];
+
+const INTERACTION_PAIRS = [
+  {
+    a: ['耐適恩', 'nexium', 'esomeprazole'],
+    b: ['保栓通', 'plavix', 'clopidogrel'],
+    severity: 'danger',
+    title: '藥物交互作用警訊（耐適恩 ＋ 保栓通）',
+    detail: '耐適恩可能降低保栓通的抗血栓藥效，建議回診請醫師評估是否改用其他胃藥。',
+  },
+  {
+    a: ['伯基', 'bokey', 'aspirin'],
+    b: ['保栓通', 'plavix', 'clopidogrel'],
+    severity: 'warning',
+    title: '雙重抗血小板併用提醒（伯基 ＋ 保栓通）',
+    detail: '併用兩者會提高腸胃出血或瘀青風險，請確認為心臟科醫囑並留意有無黑便。',
+  },
+  {
+    a: ['脈優', 'norvasc', 'amlodipine'],
+    b: ['得安穩', 'diovan', 'valsartan', '康肯', 'concor', 'bisoprolol'],
+    severity: 'warning',
+    title: '多重降血壓藥併用提醒',
+    detail: '同時使用多種降壓藥效果較強，長輩早起或站立時請放慢動作避免低血壓頭暈。',
+  },
+  {
+    a: ['庫魯化', 'glucophage', 'metformin'],
+    b: ['恩排糖', 'jardiance', 'empagliflozin', '佳糖維', 'januvia', 'sitagliptin'],
+    severity: 'warning',
+    title: '雙重血糖藥併用提醒',
+    detail: '合併使用兩種血糖藥請務必隨餐或飯後服用，多補充水分並留意低血糖手抖冒冷汗。',
+  },
+];
+
+function matchKeywords(text, keywords) {
+  const lower = String(text || '').toLowerCase();
+  return keywords.some((k) => lower.includes(k.toLowerCase()));
+}
+
+/**
+ * 偵測單筆用藥的劑量（顆數／毫克數）是否處於合理安全範圍
+ */
+export function evaluateMedicationDosage(drugName, dosageText) {
+  const raw = String(dosageText || '').trim();
+  if (!raw) {
+    return { level: 'warning', label: '未填劑量', message: '請填寫服用劑量（例如：1 顆 或 5mg）。' };
+  }
+
+  if (/-\s*\d/.test(raw)) {
+    return { level: 'danger', label: '劑量異常', message: '劑量不可為負數，請重新檢查輸入。' };
+  }
+
+  // 1. 檢查顆數／錠數／粒數
+  const pillMatch = raw.match(/(\d+(?:\.\d+)?)\s*(顆|錠|粒)/);
+  if (pillMatch) {
+    const count = Number(pillMatch[1]);
+    if (!Number.isFinite(count) || count <= 0) {
+      return { level: 'danger', label: '顆數異常', message: '單次服用顆數不可為 0，請重新確認。' };
+    }
+    if (count > 6) {
+      return {
+        level: 'danger',
+        label: '顆數過高警訊',
+        message: `單次填寫 ${count} ${pillMatch[2]}，超出一般單次口服顆數（1～4 顆），請核對藥袋！`,
+      };
+    }
+    if (count > 3) {
+      return {
+        level: 'warning',
+        label: '顆數偏多提醒',
+        message: `單次服用 ${count} ${pillMatch[2]}，建議再次確認藥袋指示。`,
+      };
+    }
+  }
+
+  // 2. 檢查毫克數 (mg / 毫克)
+  const mgMatch = raw.match(/(\d+(?:\.\d+)?)\s*(mg|毫克)/i);
+  if (mgMatch) {
+    const mg = Number(mgMatch[1]);
+    if (!Number.isFinite(mg) || mg <= 0) {
+      return { level: 'danger', label: '毫克異常', message: '毫克數必須大於 0。' };
+    }
+
+    const rule = DRUG_DOSE_RULES.find((r) => matchKeywords(drugName, r.keywords));
+    if (rule) {
+      if (mg > rule.maxMg) {
+        return {
+          level: 'danger',
+          label: '劑量超標警訊',
+          message: `${rule.name} 單次建議上限約 ${rule.maxMg}mg，您輸入了 ${mg}mg，請確認是否多打了數字！`,
+        };
+      }
+      if (mg < rule.minMg) {
+        return {
+          level: 'warning',
+          label: '劑量偏低提醒',
+          message: `${rule.name} 一般常見劑量為 ${rule.minMg}～${rule.warnAboveMg || rule.maxMg}mg，目前為 ${mg}mg。`,
+        };
+      }
+      if (rule.warnAboveMg && mg > rule.warnAboveMg) {
+        return {
+          level: 'warning',
+          label: '高劑量留意',
+          message: `${rule.name} 單次 ${mg}mg 偏高（常見維持劑量為 ${rule.minMg}～${rule.warnAboveMg}mg），請確認醫囑。`,
+        };
+      }
+      return {
+        level: 'good',
+        label: '劑量正常',
+        message: `${mg}mg 符合 ${rule.name} 常見建議範圍（${rule.minMg}～${rule.warnAboveMg || rule.maxMg}mg）。`,
+      };
+    }
+
+    if (mg > 2000) {
+      return {
+        level: 'danger',
+        label: '劑量過高警訊',
+        message: `單次輸入 ${mg}mg 明顯超出一般口服藥物劑量，請確認是否誤填。`,
+      };
+    }
+  }
+
+  return { level: 'good', label: '劑量正常', message: '劑量格式與數值未見異常。' };
+}
+
+/**
+ * 檢查欲新增藥物與現有用藥／過敏史是否有重複或交互作用衝突
+ */
+export function checkMedicationConflicts(newMed, existingMeds = [], elder = null) {
+  const items = [];
+  const baseNewName = String(newMed?.name || '')
+    .split('(')[0]
+    .trim()
+    .toLowerCase();
+
+  // 1. 檢查重複用藥
+  for (const med of existingMeds) {
+    const baseExisting = String(med.name || '')
+      .split('(')[0]
+      .trim()
+      .toLowerCase();
+    if (baseNewName && baseExisting && (baseNewName.includes(baseExisting) || baseExisting.includes(baseNewName))) {
+      items.push({
+        severity: 'danger',
+        title: `重複用藥衝突（${med.name}）`,
+        detail: `藥單「${med.slotLabel}」已經有相同藥物，重複服用可能導致過量風險！`,
+      });
+    }
+  }
+
+  // 2. 檢查已知藥物交互作用
+  for (const pair of INTERACTION_PAIRS) {
+    const newIsA = matchKeywords(newMed?.name, pair.a);
+    const newIsB = matchKeywords(newMed?.name, pair.b);
+    if (!newIsA && !newIsB) continue;
+
+    const counterpart = existingMeds.find((m) =>
+      matchKeywords(m.name, newIsA ? pair.b : pair.a)
+    );
+    if (counterpart) {
+      items.push({
+        severity: pair.severity,
+        title: pair.title,
+        detail: `${pair.detail}（目前已服用：${counterpart.name}）`,
+      });
+    }
+  }
+
+  // 3. 檢查長輩過敏史
+  if (elder?.allergies?.length) {
+    const hasPenicillinAllergy = elder.allergies.some((a) => a.toLowerCase().includes('penicillin') || a.includes('盤尼西林'));
+    if (
+      hasPenicillinAllergy &&
+      matchKeywords(newMed?.name, ['盤尼西林', 'penicillin', 'amoxicillin', '安莫西林', 'augmentin'])
+    ) {
+      items.push({
+        severity: 'danger',
+        title: '過敏史衝突警訊！',
+        detail: '長輩檔案註記對盤尼西林類抗生素過敏，請勿使用此類藥物！',
+      });
+    }
+  }
+
+  const hasDanger = items.some((i) => i.severity === 'danger');
+  const maxSeverity = hasDanger ? 'danger' : items.length > 0 ? 'warning' : 'none';
+
+  return {
+    hasConflict: items.length > 0,
+    maxSeverity,
+    items,
+  };
+}
+
+/**
+ * 掃描整份目前藥單的劑量與交互作用狀態
+ */
+export function scanMedicationListSafety(medications = [], elder = null) {
+  const issues = [];
+
+  medications.forEach((med, idx) => {
+    const doseEval = evaluateMedicationDosage(med.name, med.dosage);
+    if (doseEval.level === 'danger' || doseEval.level === 'warning') {
+      issues.push({
+        id: `dose-${med.id}`,
+        severity: doseEval.level,
+        title: `${med.name}：${doseEval.label}`,
+        detail: doseEval.message,
+      });
+    }
+
+    const others = medications.slice(idx + 1);
+    const conflict = checkMedicationConflicts(med, others, elder);
+    conflict.items.forEach((c, cIdx) => {
+      issues.push({
+        id: `conf-${med.id}-${cIdx}`,
+        severity: c.severity,
+        title: c.title,
+        detail: c.detail,
+      });
+    });
+  });
+
+  return issues;
+}
+
 export function evaluateBloodPressure(systolic, diastolic) {
   if (!systolic || !diastolic) {
     return { level: 'unknown', label: '尚未量測', advice: '請定期量測早晨起床後血壓。' };

@@ -1,7 +1,24 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Clock, ExternalLink, Pill, Plus, Search, Trash2, Volume2 } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  Pill,
+  Plus,
+  Search,
+  ShieldAlert,
+  ShieldCheck,
+  Trash2,
+  Volume2,
+} from 'lucide-react';
 import { COMMON_ELDER_DRUGS } from '../data/initialData';
-import { getMedAdherence } from '../utils/healthHelpers';
+import {
+  checkMedicationConflicts,
+  evaluateMedicationDosage,
+  getMedAdherence,
+  scanMedicationListSafety,
+} from '../utils/healthHelpers';
 
 const DRUG_INFO_URL = 'https://www.drug.healthinfo.tw/';
 
@@ -15,6 +32,7 @@ const SLOT_OPTIONS = [
 const DRUG_CATEGORIES = [...new Set(COMMON_ELDER_DRUGS.map((d) => d.category))];
 
 export default function MedicationView({
+  elder,
   medications,
   onToggleMed,
   onAddMed,
@@ -22,9 +40,11 @@ export default function MedicationView({
   onResetTodayMeds,
   onSpeakText,
   onNotify,
+  onMascotWarn,
 }) {
   const [showForm, setShowForm] = useState(false);
   const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [pendingSubmit, setPendingSubmit] = useState(null);
   const [form, setForm] = useState({
     name: '',
     dosage: '',
@@ -35,6 +55,20 @@ export default function MedicationView({
   });
 
   const adherence = getMedAdherence(medications);
+  const listSafetyIssues = useMemo(
+    () => scanMedicationListSafety(medications, elder),
+    [medications, elder]
+  );
+
+  const liveDoseEval = useMemo(
+    () => (form.name.trim() || form.dosage.trim() ? evaluateMedicationDosage(form.name, form.dosage) : null),
+    [form.name, form.dosage]
+  );
+
+  const liveConflicts = useMemo(
+    () => (form.name.trim() ? checkMedicationConflicts(form, medications, elder) : { hasConflict: false, items: [] }),
+    [form, medications, elder]
+  );
 
   const handleSelectPresetDrug = (presetId) => {
     setSelectedPresetId(presetId);
@@ -83,21 +117,54 @@ export default function MedicationView({
     }));
   };
 
+  const finalizeAddMed = (payload) => {
+    onAddMed(payload);
+    setForm({ name: '', dosage: '', slot: 'morning', time: '08:00', purpose: '', note: '' });
+    setSelectedPresetId('');
+    setPendingSubmit(null);
+    setShowForm(false);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.name.trim()) return;
     const matched = SLOT_OPTIONS.find((s) => s.key === form.slot);
-    onAddMed({
+    const payload = {
       ...form,
       name: form.name.trim(),
       dosage: form.dosage.trim() || '1 顆',
       slotLabel: matched ? matched.label : '早飯後',
       purpose: form.purpose.trim() || '日常醫囑用藥',
       note: form.note.trim() || '請搭配溫開水服用',
-    });
-    setForm({ name: '', dosage: '', slot: 'morning', time: '08:00', purpose: '', note: '' });
-    setSelectedPresetId('');
-    setShowForm(false);
+    };
+
+    const doseCheck = evaluateMedicationDosage(payload.name, payload.dosage);
+    const conflictCheck = checkMedicationConflicts(payload, medications, elder);
+
+    if (doseCheck.level === 'danger' || conflictCheck.hasConflict || doseCheck.level === 'warning') {
+      setPendingSubmit({ payload, doseCheck, conflictCheck });
+      const warnTitle =
+        doseCheck.level === 'danger'
+          ? '用藥劑量異常警報！'
+          : conflictCheck.hasConflict
+            ? '偵測到用藥重複或衝突'
+            : '用藥劑量提醒';
+      const firstMsg =
+        doseCheck.level === 'danger'
+          ? doseCheck.message
+          : conflictCheck.items[0]?.detail || doseCheck.message;
+      if (onMascotWarn) {
+        onMascotWarn({
+          severity: doseCheck.level === 'danger' || conflictCheck.maxSeverity === 'danger' ? 'high' : 'notice',
+          title: warnTitle,
+          message: firstMsg,
+        });
+      }
+      onSpeakText(`請注意！${warnTitle}。${firstMsg}`);
+      return;
+    }
+
+    finalizeAddMed(payload);
   };
 
   const handleSpeakMeds = () => {
@@ -165,6 +232,41 @@ export default function MedicationView({
             }}
           />
         </div>
+
+        {/* 即時用藥安全與交互作用掃描列 */}
+        <div
+          style={{
+            marginTop: '0.9rem',
+            padding: '0.75rem 0.95rem',
+            borderRadius: 'var(--radius-sm)',
+            border: `1.5px solid ${listSafetyIssues.length > 0 ? 'var(--status-warning)' : 'var(--status-good)'}`,
+            background: listSafetyIssues.length > 0 ? 'var(--bg-warning-soft)' : 'var(--bg-accent-soft)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, fontSize: '0.94rem' }}>
+            {listSafetyIssues.length > 0 ? (
+              <>
+                <AlertTriangle size={18} color="var(--status-warning)" />
+                用藥安全掃描：發現 {listSafetyIssues.length} 項劑量或交互作用提醒
+              </>
+            ) : (
+              <>
+                <ShieldCheck size={18} color="var(--status-good)" />
+                用藥安全掃描：目前藥單劑量皆在合理範圍，無重複或藥物衝突
+              </>
+            )}
+          </div>
+          {listSafetyIssues.length > 0 && (
+            <ul style={{ margin: '0.45rem 0 0', paddingLeft: '1.2rem', fontSize: '0.88rem', display: 'grid', gap: '0.25rem' }}>
+              {listSafetyIssues.map((issue) => (
+                <li key={issue.id}>
+                  <strong>{issue.title}：</strong>
+                  {issue.detail}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       {/* 新增藥物表單 */}
@@ -227,16 +329,33 @@ export default function MedicationView({
                 />
               </div>
               <div className="field">
-                <label htmlFor="med-dosage">劑量／顆數</label>
+                <label htmlFor="med-dosage">劑量／顆數（自動偵測是否正常）</label>
                 <input
                   id="med-dosage"
-                  className="input"
-                  placeholder="例如：半顆 / 5mg"
+                  className={`input ${liveDoseEval?.level === 'danger' ? 'input-error' : ''}`}
+                  placeholder="例如：5mg（半顆）"
                   value={form.dosage}
                   onChange={(e) => setForm((p) => ({ ...p, dosage: e.target.value }))}
                 />
+                {liveDoseEval && form.dosage.trim() && (
+                  <span className={`status-badge status-${liveDoseEval.level}`} style={{ alignSelf: 'flex-start', marginTop: '0.15rem' }}>
+                    {liveDoseEval.label}：{liveDoseEval.message}
+                  </span>
+                )}
               </div>
             </div>
+
+            {liveConflicts.hasConflict && (
+              <div className="error-banner" role="alert">
+                <ShieldAlert size={20} style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>偵測到與現有用藥可能衝突：</strong>
+                  {liveConflicts.items.map((c, idx) => (
+                    <div key={idx}>• {c.title}：{c.detail}</div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="form-grid">
               <div className="field">
@@ -299,13 +418,18 @@ export default function MedicationView({
               {slot.label}
             </h2>
             <div style={{ display: 'grid', gap: '0.75rem' }}>
-              {items.map((med) => (
+              {items.map((med) => {
+                const doseEval = evaluateMedicationDosage(med.name, med.dosage);
+                return (
                 <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`}>
                   <div style={{ flex: '1 1 260px' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
                       <strong style={{ fontSize: '1.1rem' }}>{med.name}</strong>
                       <span className="tag">{med.dosage}</span>
                       <span className="tag">建議 {med.time}</span>
+                      <span className={`status-badge status-${doseEval.level}`} title={doseEval.message}>
+                        {doseEval.label}
+                      </span>
                     </div>
                     <div style={{ marginTop: '0.25rem', fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
                       用途：{med.purpose} ・ 提醒：{med.note}
@@ -347,11 +471,70 @@ export default function MedicationView({
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         );
       })}
+
+      {/* 藥物劑量異常／用藥衝突確認彈窗 */}
+      {pendingSubmit && (
+        <div className="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="med-safety-title">
+          <div className="modal-panel" style={{ borderColor: 'var(--status-danger)', borderWidth: '3px' }}>
+            <h2 id="med-safety-title" style={{ marginTop: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-danger)' }}>
+              <ShieldAlert size={26} />
+              {pendingSubmit.doseCheck.level === 'danger' ? '劑量數值異常，已暫停加入！' : '用藥安全與衝突確認'}
+            </h2>
+
+            <div style={{ display: 'grid', gap: '0.65rem', marginBottom: '1.15rem' }}>
+              {(pendingSubmit.doseCheck.level === 'danger' || pendingSubmit.doseCheck.level === 'warning') && (
+                <div className="error-banner">
+                  <AlertTriangle size={18} style={{ flexShrink: 0 }} />
+                  <div>
+                    <strong>{pendingSubmit.doseCheck.label}：</strong>
+                    {pendingSubmit.doseCheck.message}
+                  </div>
+                </div>
+              )}
+
+              {pendingSubmit.conflictCheck.items.map((item, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    padding: '0.8rem 0.95rem',
+                    borderRadius: 'var(--radius-sm)',
+                    border: `1.5px solid ${item.severity === 'danger' ? 'var(--status-danger)' : 'var(--status-warning)'}`,
+                    background: item.severity === 'danger' ? 'var(--bg-danger-soft)' : 'var(--bg-warning-soft)',
+                  }}
+                >
+                  <strong>{item.title}</strong>
+                  <div style={{ fontSize: '0.9rem', marginTop: '0.2rem' }}>{item.detail}</div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: '0.6rem' }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => setPendingSubmit(null)}
+              >
+                返回修改／取消加入
+              </button>
+              {pendingSubmit.doseCheck.level !== 'danger' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => finalizeAddMed(pendingSubmit.payload)}
+                >
+                  醫師已開立處方，仍要加入
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
