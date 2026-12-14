@@ -1,11 +1,20 @@
 import React, { useState } from 'react';
-import { Activity, Download, HeartPulse, Printer, Volume2 } from 'lucide-react';
-import { evaluateBloodPressure, evaluateGlucose, exportVitalsToCsv } from '../utils/healthHelpers';
+import { Activity, AlertCircle, Download, HeartPulse, Printer, Volume2 } from 'lucide-react';
+import {
+  VITAL_LIMITS,
+  evaluateBloodPressure,
+  evaluateGlucose,
+  exportVitalsToCsv,
+  validateVitalForm,
+} from '../utils/healthHelpers';
 import VitalsChart from './VitalsChart';
+
+const BLOCKED_NUMBER_KEYS = new Set(['e', 'E', '+', '-']);
 
 export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
   const [chartMode, setChartMode] = useState('bp');
   const [rangeDays, setRangeDays] = useState(7);
+  const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     systolic: '130',
     diastolic: '80',
@@ -20,8 +29,39 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
   const bpEval = latest ? evaluateBloodPressure(latest.systolic, latest.diastolic) : null;
   const glucoseEval = latest ? evaluateGlucose(latest.glucose, latest.glucoseType) : null;
 
+  const updateField = (key, value) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    if (errors[key] || ((key === 'systolic' || key === 'diastolic') && (errors.systolic || errors.diastolic))) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        if (key === 'systolic' || key === 'diastolic') {
+          delete next.systolic;
+          delete next.diastolic;
+        }
+        return next;
+      });
+    }
+  };
+
+  const handleNumberKeyDown = (e, allowDecimal = false) => {
+    if (BLOCKED_NUMBER_KEYS.has(e.key) || (!allowDecimal && e.key === '.')) {
+      e.preventDefault();
+    }
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
+
+    const validation = validateVitalForm(form);
+    if (!validation.valid) {
+      setErrors(validation.errors);
+      const firstError = Object.values(validation.errors)[0];
+      onSpeakText(`數值輸入有誤，無法儲存。${firstError}`);
+      return;
+    }
+
+    setErrors({});
     const now = new Date();
     const mm = String(now.getMonth() + 1).padStart(2, '0');
     const dd = String(now.getDate()).padStart(2, '0');
@@ -33,12 +73,12 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
       date: now.toISOString().split('T')[0],
       label: `${mm}/${dd}`,
       time: `${hh}:${min}`,
-      systolic: Number(form.systolic),
-      diastolic: Number(form.diastolic),
-      pulse: Number(form.pulse),
-      glucose: Number(form.glucose),
+      systolic: validation.parsed.systolic,
+      diastolic: validation.parsed.diastolic,
+      pulse: validation.parsed.pulse,
+      glucose: validation.parsed.glucose,
       glucoseType: form.glucoseType,
-      weight: form.weight ? Number(form.weight) : null,
+      weight: validation.parsed.weight,
       mood: form.mood,
     };
 
@@ -82,62 +122,96 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
       <div className="grid-2">
         <section className="card no-print">
           <h2 className="card-title" style={{ marginBottom: '0.9rem' }}>新增今日健康量測</h2>
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            {Object.keys(errors).length > 0 && (
+              <div className="error-banner" role="alert">
+                <AlertCircle size={20} style={{ flexShrink: 0 }} />
+                <div>
+                  <strong>數值超出合理範圍，已攔截儲存：</strong>
+                  <div>{Object.values(errors)[0]}</div>
+                </div>
+              </div>
+            )}
+
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="bp-sys">收縮壓 (mmHg)</label>
+                <label htmlFor="bp-sys">
+                  收縮壓 ({VITAL_LIMITS.systolic.min}-{VITAL_LIMITS.systolic.max} mmHg)
+                </label>
                 <input
                   id="bp-sys"
                   type="number"
-                  min="60"
-                  max="250"
+                  inputMode="numeric"
+                  min={VITAL_LIMITS.systolic.min}
+                  max={VITAL_LIMITS.systolic.max}
                   required
-                  className="input"
+                  aria-invalid={Boolean(errors.systolic)}
+                  className={`input ${errors.systolic ? 'input-error' : ''}`}
                   value={form.systolic}
-                  onChange={(e) => setForm((p) => ({ ...p, systolic: e.target.value }))}
+                  onKeyDown={(e) => handleNumberKeyDown(e, false)}
+                  onChange={(e) => updateField('systolic', e.target.value)}
                 />
+                {errors.systolic && <span className="field-error">{errors.systolic}</span>}
               </div>
               <div className="field">
-                <label htmlFor="bp-dia">舒張壓 (mmHg)</label>
+                <label htmlFor="bp-dia">
+                  舒張壓 ({VITAL_LIMITS.diastolic.min}-{VITAL_LIMITS.diastolic.max} mmHg)
+                </label>
                 <input
                   id="bp-dia"
                   type="number"
-                  min="40"
-                  max="150"
+                  inputMode="numeric"
+                  min={VITAL_LIMITS.diastolic.min}
+                  max={VITAL_LIMITS.diastolic.max}
                   required
-                  className="input"
+                  aria-invalid={Boolean(errors.diastolic)}
+                  className={`input ${errors.diastolic ? 'input-error' : ''}`}
                   value={form.diastolic}
-                  onChange={(e) => setForm((p) => ({ ...p, diastolic: e.target.value }))}
+                  onKeyDown={(e) => handleNumberKeyDown(e, false)}
+                  onChange={(e) => updateField('diastolic', e.target.value)}
                 />
+                {errors.diastolic && <span className="field-error">{errors.diastolic}</span>}
               </div>
               <div className="field">
-                <label htmlFor="pulse">脈搏 (次/分)</label>
+                <label htmlFor="pulse">
+                  脈搏 ({VITAL_LIMITS.pulse.min}-{VITAL_LIMITS.pulse.max} 次/分)
+                </label>
                 <input
                   id="pulse"
                   type="number"
-                  min="35"
-                  max="180"
+                  inputMode="numeric"
+                  min={VITAL_LIMITS.pulse.min}
+                  max={VITAL_LIMITS.pulse.max}
                   required
-                  className="input"
+                  aria-invalid={Boolean(errors.pulse)}
+                  className={`input ${errors.pulse ? 'input-error' : ''}`}
                   value={form.pulse}
-                  onChange={(e) => setForm((p) => ({ ...p, pulse: e.target.value }))}
+                  onKeyDown={(e) => handleNumberKeyDown(e, false)}
+                  onChange={(e) => updateField('pulse', e.target.value)}
                 />
+                {errors.pulse && <span className="field-error">{errors.pulse}</span>}
               </div>
             </div>
 
             <div className="form-grid">
               <div className="field">
-                <label htmlFor="glucose">血糖值 (mg/dL)</label>
+                <label htmlFor="glucose">
+                  血糖值 ({VITAL_LIMITS.glucose.min}-{VITAL_LIMITS.glucose.max} mg/dL)
+                </label>
                 <input
                   id="glucose"
                   type="number"
-                  min="30"
-                  max="500"
+                  inputMode="numeric"
+                  min={VITAL_LIMITS.glucose.min}
+                  max={VITAL_LIMITS.glucose.max}
                   required
-                  className="input"
+                  aria-invalid={Boolean(errors.glucose)}
+                  className={`input ${errors.glucose ? 'input-error' : ''}`}
                   value={form.glucose}
-                  onChange={(e) => setForm((p) => ({ ...p, glucose: e.target.value }))}
+                  onKeyDown={(e) => handleNumberKeyDown(e, false)}
+                  onChange={(e) => updateField('glucose', e.target.value)}
                 />
+                {errors.glucose && <span className="field-error">{errors.glucose}</span>}
               </div>
               <div className="field">
                 <label htmlFor="glucose-type">血糖量測時機</label>
@@ -145,22 +219,30 @@ export default function VitalsView({ elder, vitals, onAddVital, onSpeakText }) {
                   id="glucose-type"
                   className="select"
                   value={form.glucoseType}
-                  onChange={(e) => setForm((p) => ({ ...p, glucoseType: e.target.value }))}
+                  onChange={(e) => updateField('glucoseType', e.target.value)}
                 >
                   <option value="空腹">空腹（飯前）</option>
                   <option value="飯後2小時">飯後 2 小時</option>
                 </select>
               </div>
               <div className="field">
-                <label htmlFor="weight">體重 (kg)</label>
+                <label htmlFor="weight">
+                  體重 ({VITAL_LIMITS.weight.min}-{VITAL_LIMITS.weight.max} kg，選填)
+                </label>
                 <input
                   id="weight"
                   type="number"
+                  inputMode="decimal"
+                  min={VITAL_LIMITS.weight.min}
+                  max={VITAL_LIMITS.weight.max}
                   step="0.1"
-                  className="input"
+                  aria-invalid={Boolean(errors.weight)}
+                  className={`input ${errors.weight ? 'input-error' : ''}`}
                   value={form.weight}
-                  onChange={(e) => setForm((p) => ({ ...p, weight: e.target.value }))}
+                  onKeyDown={(e) => handleNumberKeyDown(e, true)}
+                  onChange={(e) => updateField('weight', e.target.value)}
                 />
+                {errors.weight && <span className="field-error">{errors.weight}</span>}
               </div>
             </div>
 

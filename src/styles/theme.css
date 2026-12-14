@@ -511,6 +511,29 @@ html.high-contrast .nav-item.active {
   resize: vertical;
 }
 
+.input-error {
+  border-color: var(--status-danger);
+  background: var(--bg-danger-soft);
+}
+
+.field-error {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--status-danger);
+}
+
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius-sm);
+  border: 1.5px solid var(--status-danger);
+  background: var(--bg-danger-soft);
+  color: var(--status-danger);
+  font-size: 0.9rem;
+}
+
 /* Medication rows */
 .med-item {
   display: flex;

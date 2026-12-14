@@ -1,5 +1,67 @@
 // 健康指標評估與資料處理工具函式
 
+export const VITAL_LIMITS = {
+  systolic: { min: 60, max: 250, label: '收縮壓', unit: 'mmHg', integer: true, required: true },
+  diastolic: { min: 35, max: 150, label: '舒張壓', unit: 'mmHg', integer: true, required: true },
+  pulse: { min: 35, max: 200, label: '脈搏', unit: '次/分', integer: true, required: true },
+  glucose: { min: 20, max: 600, label: '血糖值', unit: 'mg/dL', integer: true, required: true },
+  weight: { min: 25, max: 200, label: '體重', unit: 'kg', integer: false, required: false },
+};
+
+/**
+ * 驗證健康量測輸入數值是否在合理生理範圍內，阻擋異常或亂填數據
+ */
+export function validateVitalForm(form) {
+  const errors = {};
+  const parsed = {};
+
+  for (const [key, rule] of Object.entries(VITAL_LIMITS)) {
+    const raw = String(form[key] ?? '').trim();
+
+    if (!raw) {
+      if (rule.required) {
+        errors[key] = `請輸入${rule.label}`;
+      } else {
+        parsed[key] = null;
+      }
+      continue;
+    }
+
+    // 阻擋非純數字格式（例如科學記號 e 或特殊符號）
+    const pattern = rule.integer ? /^\d+$/ : /^\d+(\.\d{1,2})?$/;
+    if (!pattern.test(raw)) {
+      errors[key] = rule.integer
+        ? `${rule.label}請輸入整數數字（不可含符號或小數）`
+        : `${rule.label}請輸入有效數字（最多小數點後兩位）`;
+      continue;
+    }
+
+    const num = Number(raw);
+    if (!Number.isFinite(num) || num < rule.min || num > rule.max) {
+      errors[key] = `${rule.label}須介於 ${rule.min} ~ ${rule.max} ${rule.unit} 之間`;
+      continue;
+    }
+
+    parsed[key] = num;
+  }
+
+  // 交叉生理邏輯檢查：收縮壓（高壓）必須大於舒張壓（低壓）
+  if (parsed.systolic !== undefined && parsed.diastolic !== undefined) {
+    if (parsed.systolic <= parsed.diastolic) {
+      errors.systolic = '收縮壓（高壓）必須大於舒張壓（低壓），請檢查是否填反';
+      errors.diastolic = '舒張壓（低壓）必須小於收縮壓（高壓）';
+    } else if (parsed.systolic - parsed.diastolic < 10) {
+      errors.systolic = '收縮壓與舒張壓差距過小（須至少相差 10 mmHg），請重新確認';
+    }
+  }
+
+  return {
+    valid: Object.keys(errors).length === 0,
+    errors,
+    parsed,
+  };
+}
+
 export function evaluateBloodPressure(systolic, diastolic) {
   if (!systolic || !diastolic) {
     return { level: 'unknown', label: '尚未量測', advice: '請定期量測早晨起床後血壓。' };
