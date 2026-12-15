@@ -162,12 +162,7 @@ export default function AccessibilityBar({
                 {weatherMeta.symbol}
               </span>
               <span>
-                {liveWeather.cityName || cityInfo.name} {displayTemp}°C {weatherMeta.label}
-                {weatherDemoMode === 'auto' &&
-                liveWeather.minTemp !== null &&
-                liveWeather.maxTemp !== null
-                  ? `（今日 ${liveWeather.minTemp}°～${liveWeather.maxTemp}°）`
-                  : ''}
+                {displayTemp}°C {weatherMeta.label}
                 {weatherDemoMode !== 'auto' ? '（試看）' : ''}
               </span>
             </button>
