@@ -1,9 +1,31 @@
-import React, { useEffect, useState } from 'react';
-import { ClipboardList, Copy, Download, Info, Presentation, RotateCcw, Send, Upload, X } from 'lucide-react';
-import { buildFamilyLineSummary } from '../utils/healthHelpers';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ClipboardList, Copy, Download, Info, Presentation, RotateCcw, Send, Upload, UserRound, Users, X } from 'lucide-react';
+import { buildFamilyLineSummary, evaluateBloodPressure, getMedAdherence } from '../utils/healthHelpers';
+
+function classifyCareLog(log) {
+  const id = String(log?.id || '');
+  const author = String(log?.author || '');
+  if (id.startsWith('log-vital-') || author.includes('血壓量測')) return 'vital';
+  if (id.startsWith('log-med-') || author.includes('服藥打卡')) return 'med';
+  if (id.startsWith('log-sos-') || id.startsWith('log-feel-') || author.includes('SOS') || author.includes('體感')) {
+    return 'sos_feeling';
+  }
+  return 'handover';
+}
+
+const LOG_CATEGORY_LABELS = {
+  all: '全部類別',
+  handover: '家屬交接留言',
+  vital: '血壓量測上傳',
+  med: '服藥打卡上傳',
+  sos_feeling: '體感與緊急 SOS',
+};
 
 export default function CareLogView({
   elder,
+  elders = [],
+  elderDataMap = {},
+  onSelectElder,
   medications,
   vitals,
   schedules,
@@ -16,6 +38,13 @@ export default function CareLogView({
   onNotify,
 }) {
   const [showPresentationModal, setShowPresentationModal] = useState(false);
+  const [scopeMode, setScopeMode] = useState('personal'); // 'personal' | 'overview'
+  const [categoryFilter, setCategoryFilter] = useState('all');
+
+  const filteredPersonalLogs = useMemo(() => {
+    if (categoryFilter === 'all') return careLogs;
+    return careLogs.filter((log) => classifyCareLog(log) === categoryFilter);
+  }, [careLogs, categoryFilter]);
   const authorOptions = Array.from(
     new Set([
       ...(elder?.emergencyContacts || []).map((c) => c.name),
@@ -226,33 +255,177 @@ export default function CareLogView({
         </section>
       </div>
 
-      {/* 歷史交接列表 */}
+      {/* 歷史交接列表（支援「個人」與「全部長輩總覽」切換 + 分類篩選選單） */}
       <section className="card">
-        <h2 className="card-title" style={{ marginBottom: '0.9rem' }}>歷史交接紀錄（共 {careLogs.length} 則）</h2>
-        <div style={{ display: 'grid', gap: '0.85rem' }}>
-          {careLogs.map((log) => (
-            <article
-              key={log.id}
+        <div
+          className="card-header"
+          style={{ marginBottom: '0.9rem', alignItems: 'center', gap: '0.75rem' }}
+        >
+          <h2 className="card-title">
+            {scopeMode === 'personal'
+              ? `「${elder.name}」個人交接紀錄（${filteredPersonalLogs.length} 則）`
+              : `全部長輩照護總覽（共 ${elders.length} 位個案）`}
+          </h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            <div className="pill-group" role="group" aria-label="檢視範圍切換">
+              <button
+                type="button"
+                className={`pill-btn ${scopeMode === 'personal' ? 'active' : ''}`}
+                onClick={() => setScopeMode('personal')}
+              >
+                <UserRound size={15} />
+                個人（{elder.nickname}）
+              </button>
+              <button
+                type="button"
+                className={`pill-btn ${scopeMode === 'overview' ? 'active' : ''}`}
+                onClick={() => setScopeMode('overview')}
+              >
+                <Users size={15} />
+                總覽（{elders.length} 位）
+              </button>
+            </div>
+
+            <select
+              aria-label="篩選紀錄類別"
+              className="select"
+              style={{ width: 'auto', minHeight: '38px', padding: '0.25rem 0.7rem', fontSize: '0.88rem', fontWeight: 700 }}
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+            >
+              {Object.entries(LOG_CATEGORY_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  分類：{label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {scopeMode === 'personal' ? (
+          filteredPersonalLogs.length === 0 ? (
+            <div
               style={{
-                padding: '1rem',
-                borderRadius: 'var(--radius-md)',
-                background: 'var(--bg-page)',
-                border: '1px solid var(--border-color)',
+                padding: '1.1rem',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px dashed var(--border-color)',
+                color: 'var(--text-muted)',
+                textAlign: 'center',
               }}
             >
-              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.45rem' }}>
-                <strong>{log.author}</strong>
-                <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{log.createdAt}</span>
-              </div>
-              <div className="tag-list" style={{ marginBottom: '0.5rem' }}>
-                <span className="tag">精神：{log.mood}</span>
-                <span className="tag">飲食：{log.appetite}</span>
-                <span className="tag">睡眠：{log.sleep}</span>
-              </div>
-              <p style={{ margin: 0, lineHeight: 1.65 }}>{log.note}</p>
-            </article>
-          ))}
-        </div>
+              「{elder.name}」目前在此分類尚無交接紀錄。
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gap: '0.85rem' }}>
+              {filteredPersonalLogs.map((log) => (
+                <article
+                  key={log.id}
+                  style={{
+                    padding: '1rem',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--bg-page)',
+                    border: '1px solid var(--border-color)',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                    <strong>{log.author}</strong>
+                    <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{log.createdAt}</span>
+                  </div>
+                  <div className="tag-list" style={{ marginBottom: '0.5rem' }}>
+                    <span className="tag">{LOG_CATEGORY_LABELS[classifyCareLog(log)]}</span>
+                    <span className="tag">狀態：{log.mood}</span>
+                    <span className="tag">{log.appetite}</span>
+                    <span className="tag">{log.sleep}</span>
+                  </div>
+                  <p style={{ margin: 0, lineHeight: 1.65 }}>{log.note}</p>
+                </article>
+              ))}
+            </div>
+          )
+        ) : (
+          <div style={{ display: 'grid', gap: '1rem' }}>
+            {elders.map((person) => {
+              const data = elderDataMap[person.id] || {};
+              const personMeds = data.medications || [];
+              const personVitals = data.vitals || [];
+              const personLogs = (data.careLogs || []).filter(
+                (log) => categoryFilter === 'all' || classifyCareLog(log) === categoryFilter
+              );
+              const adherence = getMedAdherence(personMeds);
+              const latestVital = personVitals[personVitals.length - 1];
+              const bpEval = latestVital
+                ? evaluateBloodPressure(latestVital.systolic, latestVital.diastolic)
+                : null;
+
+              return (
+                <div
+                  key={person.id}
+                  style={{
+                    padding: '1rem',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--bg-page)',
+                    border: person.id === elder.id ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.6rem', marginBottom: '0.7rem' }}>
+                    <div>
+                      <div style={{ fontSize: '1.08rem', fontWeight: 800 }}>
+                        {person.name}（{person.age} 歲 ・ {person.residence}）
+                      </div>
+                      <div className="tag-list" style={{ marginTop: '0.35rem' }}>
+                        <span className="tag">今日用藥 {adherence.taken}/{adherence.total}</span>
+                        <span className="tag">
+                          最新血壓：{latestVital ? `${latestVital.systolic}/${latestVital.diastolic}` : '尚未量測'}
+                          {bpEval ? `（${bpEval.label}）` : ''}
+                        </span>
+                        <span className="tag">紀錄 {personLogs.length} 則</span>
+                      </div>
+                    </div>
+                    {onSelectElder && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ minHeight: '36px', padding: '0.25rem 0.75rem', fontSize: '0.84rem' }}
+                        onClick={() => {
+                          onSelectElder(person.id);
+                          setScopeMode('personal');
+                        }}
+                      >
+                        切換查看個人
+                      </button>
+                    )}
+                  </div>
+
+                  {personLogs.length === 0 ? (
+                    <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+                      此分類尚無紀錄。
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gap: '0.55rem' }}>
+                      {personLogs.slice(0, 3).map((log) => (
+                        <article
+                          key={log.id}
+                          style={{
+                            padding: '0.75rem 0.9rem',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-color)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem', fontSize: '0.84rem', marginBottom: '0.25rem' }}>
+                            <strong>{log.author}</strong>
+                            <span style={{ color: 'var(--text-muted)' }}>{log.createdAt}</span>
+                          </div>
+                          <p style={{ margin: 0, fontSize: '0.9rem', lineHeight: 1.55 }}>{log.note}</p>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* 期末專題設計理念與系統架構總覽簡報彈窗 */}
