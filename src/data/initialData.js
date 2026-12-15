@@ -17,6 +17,25 @@ export const ELDER_PROFILE = {
   ],
 };
 
+export const LIN_DAEN_FAMILY_CONTACTS = [
+  { id: 'lde-c1', name: '林家豪（長子）', phone: '0918-234-567', relation: '主要聯絡人' },
+  { id: 'lde-c2', name: '林雅婷（女兒）', phone: '0922-876-543', relation: '備援聯絡人' },
+  { id: 'lde-c3', name: '板橋居服員－張護理師', phone: '0955-321-654', relation: '居家照護' },
+];
+
+export const SECOND_ELDER_PROFILE = {
+  id: 'elder-lin-daen',
+  name: '林大恩',
+  nickname: '大恩爺爺',
+  age: 81,
+  bloodType: 'A 型',
+  residence: '新北市板橋區',
+  chronicConditions: ['高血脂（飲食與藥物控制中）', '輕度高血壓'],
+  allergies: ['阿斯匹靈 (Aspirin)'],
+  primaryHospital: '亞東醫院 心臟血管內科（週二上午）',
+  emergencyContacts: LIN_DAEN_FAMILY_CONTACTS,
+};
+
 export const INITIAL_MEDICATIONS = [
   {
     id: 'med-1',

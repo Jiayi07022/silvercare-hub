@@ -16,6 +16,8 @@ import {
   INITIAL_MEDICATIONS,
   INITIAL_SCHEDULES,
   INITIAL_VITALS,
+  LIN_DAEN_FAMILY_CONTACTS,
+  SECOND_ELDER_PROFILE,
 } from './data/initialData';
 import AccessibilityBar from './components/AccessibilityBar';
 import DashboardView from './components/DashboardView';
@@ -167,10 +169,14 @@ export default function App() {
             ? ELDER_PROFILE.emergencyContacts
             : [];
         // 清理舊版建立其他個案時誤複製到預設長輩的 c1/c2/c3 聯絡人，確保每個個案家人獨立
-        const cleanedContacts =
+        let cleanedContacts =
           id === ELDER_PROFILE.id
             ? rawContacts
             : rawContacts.filter((c) => !defaultContactIds.has(c.id));
+        // 若為「林大恩」個案且尚未建立家屬，自動帶入專屬家屬聯絡人
+        if (String(e.name || '').includes('林大恩') && cleanedContacts.length === 0) {
+          cleanedContacts = LIN_DAEN_FAMILY_CONTACTS.map((c) => ({ ...c }));
+        }
         return {
           ...e,
           id,
@@ -178,7 +184,7 @@ export default function App() {
         };
       });
     }
-    return [ELDER_PROFILE];
+    return [ELDER_PROFILE, SECOND_ELDER_PROFILE];
   });
   const [activeElderId, setActiveElderId] = useState(
     saved?.activeElderId || ELDER_PROFILE.id
@@ -591,10 +597,11 @@ export default function App() {
   };
 
   const handleResetAllDemoData = () => {
-    setElders([ELDER_PROFILE]);
+    setElders([ELDER_PROFILE, SECOND_ELDER_PROFILE]);
     setActiveElderId(ELDER_PROFILE.id);
     setElderDataMap({
       [ELDER_PROFILE.id]: createDefaultElderData(todayKey),
+      [SECOND_ELDER_PROFILE.id]: createEmptyElderData(todayKey, SECOND_ELDER_PROFILE.primaryHospital),
     });
     localStorage.removeItem(STORAGE_KEY);
     showToast('已還原為系統預設展示資料');
