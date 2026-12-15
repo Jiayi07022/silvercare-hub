@@ -1,5 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Brain, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, Search, Utensils, Volume2 } from 'lucide-react';
+import {
+  Brain,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Minimize2,
+  RefreshCw,
+  Search,
+  Utensils,
+  Volume2,
+} from 'lucide-react';
 import mascotHead from '../assets/mascot-head.png';
 import mascotHeadHappy from '../assets/mascot-head-happy.png';
 import { BRAIN_QUESTIONS, DAILY_QUIZ_SIZE } from '../data/brainQuestions';
@@ -134,6 +145,22 @@ export default function WellnessView({
   const [status, setStatus] = useState('asking'); // 'asking' | 'correct' | 'retry'
   const [autoNextSeconds, setAutoNextSeconds] = useState(null);
   const [keepPlayingAfterGoal, setKeepPlayingAfterGoal] = useState(false);
+  const [isQuizFullscreen, setIsQuizFullscreen] = useState(false);
+
+  // 全螢幕模式支援按 ESC 鍵退出並暫停背景捲動
+  useEffect(() => {
+    if (!isQuizFullscreen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsQuizFullscreen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isQuizFullscreen]);
 
   const reachedDailyGoal = todayDoneIds.length >= DAILY_QUIZ_SIZE;
   const currentQ = BRAIN_QUESTIONS[qIdx] || BRAIN_QUESTIONS[0];
@@ -225,8 +252,43 @@ export default function WellnessView({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* 1. 栗嘻嘻每日 1 分鐘大腦活化小測驗 */}
-      <section className="card" style={{ borderWidth: '2px', borderColor: 'var(--brand-primary)' }}>
+      {/* 1. 栗嘻嘻每日大腦活化小測驗（支援右上角全螢幕專注模式） */}
+      <section
+        className="card"
+        style={
+          isQuizFullscreen
+            ? {
+                position: 'fixed',
+                inset: 0,
+                zIndex: 1200,
+                borderRadius: 0,
+                border: 'none',
+                overflowY: 'auto',
+                padding: 'clamp(1.2rem, 3vw, 2.5rem)',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'center',
+                background: 'var(--bg-page)',
+              }
+            : { borderWidth: '2px', borderColor: 'var(--brand-primary)' }
+        }
+      >
+        <div
+          style={
+            isQuizFullscreen
+              ? {
+                  width: '100%',
+                  maxWidth: '880px',
+                  margin: '0 auto',
+                  background: 'var(--bg-surface)',
+                  border: '2px solid var(--brand-primary)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: 'clamp(1.25rem, 3vw, 2.2rem)',
+                  boxShadow: 'var(--shadow-lg)',
+                }
+              : undefined
+          }
+        >
         <div className="card-header">
           <h1 className="card-title">
             <Brain size={24} color="var(--brand-primary)" />
@@ -247,6 +309,16 @@ export default function WellnessView({
                 聽栗嘻嘻唸題目
               </button>
             )}
+            <button
+              type="button"
+              className={`btn ${isQuizFullscreen ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
+              onClick={() => setIsQuizFullscreen((prev) => !prev)}
+              aria-label={isQuizFullscreen ? '退出題目全螢幕' : '放大題目全螢幕'}
+            >
+              {isQuizFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+              {isQuizFullscreen ? '縮小視窗' : '全螢幕'}
+            </button>
           </div>
         </div>
 
@@ -412,6 +484,7 @@ export default function WellnessView({
             </div>
           </>
         )}
+        </div>
       </section>
 
       {/* 2. 銀髮慢性病飲食紅綠燈（結合藥物禁忌） */}
