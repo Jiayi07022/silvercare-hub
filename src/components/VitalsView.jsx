@@ -35,6 +35,9 @@ const FIELD_INPUT_IDS = {
 
 export default function VitalsView({
   elder,
+  elders = [],
+  elderDataMap = {},
+  onSelectElder,
   vitals,
   doctorQuestions = [],
   onAddDoctorQuestion,
@@ -44,6 +47,7 @@ export default function VitalsView({
   onSpeakText,
   onNotify,
 }) {
+  const [viewTarget, setViewTarget] = useState(elder.id); // 'overview' | elder.id
   const [chartMode, setChartMode] = useState('bp');
   const [rangeDays, setRangeDays] = useState(7);
   const [errors, setErrors] = useState({});
@@ -184,6 +188,39 @@ export default function VitalsView({
   };
 
   const chartData = vitals.slice(-rangeDays);
+  const isOverview = viewTarget === 'overview';
+
+  const handleViewTargetChange = (nextVal) => {
+    setViewTarget(nextVal);
+    if (nextVal !== 'overview' && nextVal !== elder.id && onSelectElder) {
+      onSelectElder(nextVal);
+    }
+  };
+
+  // 彙整所有長輩的最新狀態與量測紀錄（供「總覽」模式顯示）
+  const overviewElderSummaries = elders.map((item) => {
+    const list = elderDataMap[item.id]?.vitals || (item.id === elder.id ? vitals : []);
+    const last = list[list.length - 1] || null;
+    return {
+      elder: item,
+      count: list.length,
+      latest: last,
+      bpEval: last ? evaluateBloodPressure(last.systolic, last.diastolic) : null,
+      glucoseEval: last ? evaluateGlucose(last.glucose, last.glucoseType) : null,
+    };
+  });
+
+  const allOverviewVitals = elders
+    .flatMap((item) => {
+      const list = elderDataMap[item.id]?.vitals || (item.id === elder.id ? vitals : []);
+      return list.map((v) => ({
+        ...v,
+        elderId: item.id,
+        elderName: item.name,
+        elderNickname: item.nickname,
+      }));
+    })
+    .sort((a, b) => `${b.date} ${b.time}`.localeCompare(`${a.date} ${a.time}`));
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -194,32 +231,157 @@ export default function VitalsView({
           onSpeak={onSpeakText}
         />
       )}
-      {/* 標題與列印/匯出報表工具 */}
+      {/* 標題、長輩下拉選單（含總覽）與列印/匯出報表工具 */}
       <section className="card">
-        <div className="card-header" style={{ marginBottom: '0.6rem' }}>
+        <div className="card-header" style={{ marginBottom: '0.75rem' }}>
           <h1 className="card-title">
             <HeartPulse size={24} color="var(--brand-primary)" />
-            健康量測紀錄與就醫趨勢報表
+            健康紀錄與就醫趨勢報表
           </h1>
-          <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => exportVitalsToCsv(vitals, elder.name)}
-            >
-              <Download size={18} />
-              匯出 CSV 紀錄
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => window.print()}>
-              <Printer size={18} />
-              列印就醫報表
-            </button>
+          <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <label htmlFor="vitals-elder-select" style={{ fontSize: '0.88rem', fontWeight: 700, whiteSpace: 'nowrap' }}>
+                檢視對象：
+              </label>
+              <select
+                id="vitals-elder-select"
+                className="select"
+                style={{ width: 'auto', minWidth: '175px', minHeight: '40px', padding: '0.3rem 0.7rem', fontWeight: 700 }}
+                value={viewTarget}
+                onChange={(e) => handleViewTargetChange(e.target.value)}
+              >
+                <option value="overview">📋 全部長輩總覽（{elders.length} 位）</option>
+                {elders.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}（{item.nickname}・{item.age} 歲）
+                  </option>
+                ))}
+              </select>
+            </div>
+            {!isOverview && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => exportVitalsToCsv(vitals, elder.name)}
+                >
+                  <Download size={18} />
+                  匯出 CSV
+                </button>
+                <button type="button" className="btn btn-primary" onClick={() => window.print()}>
+                  <Printer size={18} />
+                  列印報表
+                </button>
+              </>
+            )}
           </div>
         </div>
         <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
-          定期追蹤收縮壓／舒張壓、脈搏與血糖變化，回診時可直接列印或匯出 CSV 提供醫師評估用藥調整。
+          {isOverview
+            ? '一覽所有守護對象的最新血壓與血糖狀態，可於上方下拉選單切換單一長輩進行紀錄或列印報表。'
+            : `目前檢視：${elder.name}（${elder.nickname}）｜定期追蹤收縮壓／舒張壓、脈搏與血糖變化，回診時可直接列印或匯出 CSV。`}
         </p>
       </section>
+
+      {isOverview ? (
+        <>
+          {/* 各長輩最新健康狀態總覽卡片 */}
+          <div className="grid-2">
+            {overviewElderSummaries.map(({ elder: item, count, latest: last, bpEval: itemBp, glucoseEval: itemGlu }) => (
+              <section key={item.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <div>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>
+                      {item.name}（{item.nickname}・{item.age} 歲）
+                    </div>
+                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                      累計 {count} 筆量測紀錄
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ minHeight: '36px', padding: '0.3rem 0.75rem', fontSize: '0.84rem' }}
+                    onClick={() => handleViewTargetChange(item.id)}
+                  >
+                    進入個人紀錄
+                  </button>
+                </div>
+
+                {last ? (
+                  <div style={{ display: 'grid', gap: '0.5rem', padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <span>
+                        <strong>血壓：</strong>{last.systolic}/{last.diastolic} mmHg（脈搏 {last.pulse}）
+                      </span>
+                      <span className={`status-badge status-${itemBp.level}`}>{itemBp.label}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.4rem' }}>
+                      <span>
+                        <strong>{last.glucoseType}血糖：</strong>{last.glucose} mg/dL
+                      </span>
+                      <span className={`status-badge status-${itemGlu.level}`}>{itemGlu.label}</span>
+                    </div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                      最近量測：{last.date} {last.time} ・ 精神：{last.mood}
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ padding: '0.85rem', borderRadius: 'var(--radius-sm)', border: '1px dashed var(--border-color)', color: 'var(--text-muted)', textAlign: 'center', fontSize: '0.9rem' }}>
+                    尚未建立健康量測紀錄，點擊右上角「進入個人紀錄」即可新增。
+                  </div>
+                )}
+              </section>
+            ))}
+          </div>
+
+          {/* 全部長輩歷史量測彙整表 */}
+          <section className="card">
+            <h2 className="card-title" style={{ marginBottom: '0.85rem' }}>
+              全體長輩量測紀錄總表（共 {allOverviewVitals.length} 筆）
+            </h2>
+            {allOverviewVitals.length === 0 ? (
+              <p style={{ margin: 0, color: 'var(--text-muted)' }}>目前尚無任何量測紀錄。</p>
+            ) : (
+              <div className="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>守護對象</th>
+                      <th>日期時間</th>
+                      <th>收縮/舒張壓</th>
+                      <th>脈搏</th>
+                      <th>血糖</th>
+                      <th>精神狀態</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allOverviewVitals.map((v) => {
+                      const rowBp = evaluateBloodPressure(v.systolic, v.diastolic);
+                      return (
+                        <tr key={`${v.elderId}-${v.id}`}>
+                          <td><strong>{v.elderName}</strong></td>
+                          <td>{v.date} {v.time}</td>
+                          <td>
+                            <strong>{v.systolic}/{v.diastolic}</strong> mmHg{' '}
+                            <span className={`status-badge status-${rowBp.level}`} style={{ marginLeft: '0.3rem' }}>
+                              {rowBp.label}
+                            </span>
+                          </td>
+                          <td>{v.pulse} 次/分</td>
+                          <td>{v.glucose} mg/dL（{v.glucoseType}）</td>
+                          <td>{v.mood}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        </>
+      ) : (
+        <>
 
       {/* 新增量測表單 + 即時醫療判讀 */}
       <div className="grid-2">
@@ -580,6 +742,8 @@ export default function VitalsView({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }
