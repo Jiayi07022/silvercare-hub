@@ -1021,7 +1021,6 @@ export default function App() {
               key={activeElder.id}
               elder={activeElder}
               elders={elders}
-              elderDataMap={elderDataMap}
               activeElderId={activeElder.id}
               onSelectElder={handleSelectElder}
               onOpenAddElder={() => setElderModalMode('add')}
@@ -1127,9 +1126,6 @@ export default function App() {
             <CareLogView
               key={activeElder.id}
               elder={activeElder}
-              elders={elders}
-              elderDataMap={elderDataMap}
-              onSelectElder={handleSelectElder}
               medications={medications}
               vitals={vitals}
               schedules={schedules}

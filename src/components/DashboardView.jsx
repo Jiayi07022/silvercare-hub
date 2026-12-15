@@ -14,8 +14,6 @@ import {
   Sparkles,
   Trash2,
   UserPlus,
-  UserRound,
-  Users,
   Volume2,
 } from 'lucide-react';
 import { evaluateBloodPressure, evaluateGlucose, getMedAdherence } from '../utils/healthHelpers';
@@ -34,7 +32,6 @@ function getTimeGreeting() {
 export default function DashboardView({
   elder,
   elders = [],
-  elderDataMap = {},
   activeElderId,
   onSelectElder,
   onOpenAddElder,
@@ -56,7 +53,6 @@ export default function DashboardView({
   onSpeakText,
 }) {
   const [showAddFamily, setShowAddFamily] = useState(false);
-  const [dashboardScope, setDashboardScope] = useState('personal'); // 'personal' | 'overview'
   const adherence = getMedAdherence(medications);
   const latestVital = vitals[vitals.length - 1];
   const bpEval = latestVital ? evaluateBloodPressure(latestVital.systolic, latestVital.diastolic) : null;
@@ -431,27 +427,7 @@ export default function DashboardView({
             {greeting}！今日健康與照護守護狀況一覽
           </h1>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-          {elders.length > 1 && (
-            <div className="pill-group" role="group" aria-label="個人與總覽切換">
-              <button
-                type="button"
-                className={`pill-btn ${dashboardScope === 'personal' ? 'active' : ''}`}
-                onClick={() => setDashboardScope('personal')}
-              >
-                <UserRound size={15} />
-                個人（{elder.nickname}）
-              </button>
-              <button
-                type="button"
-                className={`pill-btn ${dashboardScope === 'overview' ? 'active' : ''}`}
-                onClick={() => setDashboardScope('overview')}
-              >
-                <Users size={15} />
-                總覽（{elders.length} 位）
-              </button>
-            </div>
-          )}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
           {onOpenEditElder && (
             <button type="button" className="btn btn-secondary" onClick={onOpenEditElder}>
               <Pencil size={17} />
@@ -473,81 +449,6 @@ export default function DashboardView({
           </button>
         </div>
       </section>
-
-      {dashboardScope === 'overview' && elders.length > 1 ? (
-        <section className="card">
-          <div className="card-header" style={{ marginBottom: '0.9rem' }}>
-            <h2 className="card-title">
-              <Users size={22} color="var(--brand-primary)" />
-              所有守護對象分開總覽（共 {elders.length} 位）
-            </h2>
-          </div>
-          <div className="grid-2">
-            {elders.map((person) => {
-              const data = elderDataMap[person.id] || {};
-              const pMeds = data.medications || [];
-              const pVitals = data.vitals || [];
-              const pLogs = data.careLogs || [];
-              const pAdherence = getMedAdherence(pMeds);
-              const pLatest = pVitals[pVitals.length - 1];
-              const pBp = pLatest ? evaluateBloodPressure(pLatest.systolic, pLatest.diastolic) : null;
-              const isCurrent = person.id === activeElderId;
-
-              return (
-                <div
-                  key={person.id}
-                  style={{
-                    padding: '1rem',
-                    borderRadius: 'var(--radius-md)',
-                    background: 'var(--bg-page)',
-                    border: isCurrent ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '0.65rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                    <div>
-                      <div style={{ fontSize: '1.12rem', fontWeight: 800 }}>
-                        {person.name}（{person.age} 歲）
-                      </div>
-                      <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                        {person.residence} ・ 血型 {person.bloodType} ・ 家人 {person.emergencyContacts?.length || 0} 位
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      className={`btn ${isCurrent ? 'btn-primary' : 'btn-secondary'}`}
-                      style={{ minHeight: '36px', padding: '0.25rem 0.75rem', fontSize: '0.84rem' }}
-                      onClick={() => {
-                        if (onSelectElder) onSelectElder(person.id);
-                        setDashboardScope('personal');
-                      }}
-                    >
-                      進入個人頁面
-                    </button>
-                  </div>
-
-                  <div className="tag-list">
-                    <span className="tag">今日服藥 {pAdherence.taken}/{pAdherence.total} 項</span>
-                    <span className="tag">
-                      最新血壓：{pLatest ? `${pLatest.systolic}/${pLatest.diastolic}` : '尚未量測'}
-                    </span>
-                    {pBp && <span className={`status-badge status-${pBp.level}`}>{pBp.label}</span>}
-                  </div>
-
-                  <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                    {pLogs[0]
-                      ? `最新紀錄（${pLogs[0].createdAt}）：${pLogs[0].note}`
-                      : '尚無照護交接紀錄。'}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ) : (
-        <>
 
       {/* 4 大健康 KPI */}
       <section className="grid-4" aria-label="核心健康指標">
@@ -786,8 +687,6 @@ export default function DashboardView({
           </div>
         )}
       </section>
-        </>
-      )}
     </div>
   );
 }
