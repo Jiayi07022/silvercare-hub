@@ -12,6 +12,8 @@ import {
   Printer,
   Square,
   Trash2,
+  UserRound,
+  Users,
   Volume2,
 } from 'lucide-react';
 import {
@@ -35,6 +37,9 @@ const FIELD_INPUT_IDS = {
 
 export default function VitalsView({
   elder,
+  elders = [],
+  elderDataMap = {},
+  onSelectElder,
   vitals,
   doctorQuestions = [],
   onAddDoctorQuestion,
@@ -44,6 +49,7 @@ export default function VitalsView({
   onSpeakText,
   onNotify,
 }) {
+  const [vitalScope, setVitalScope] = useState('personal'); // 'personal' | 'overview'
   const [chartMode, setChartMode] = useState('bp');
   const [rangeDays, setRangeDays] = useState(7);
   const [errors, setErrors] = useState({});
@@ -199,9 +205,31 @@ export default function VitalsView({
         <div className="card-header" style={{ marginBottom: '0.6rem' }}>
           <h1 className="card-title">
             <HeartPulse size={24} color="var(--brand-primary)" />
-            健康量測紀錄與就醫趨勢報表
+            {vitalScope === 'personal'
+              ? `「${elder.name}」血壓與血糖趨勢報表`
+              : `全部長輩血壓與血糖總覽（共 ${elders.length} 位）`}
           </h1>
-          <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+            {elders.length > 1 && (
+              <div className="pill-group" role="group" aria-label="血壓個人與總覽切換">
+                <button
+                  type="button"
+                  className={`pill-btn ${vitalScope === 'personal' ? 'active' : ''}`}
+                  onClick={() => setVitalScope('personal')}
+                >
+                  <UserRound size={15} />
+                  個人（{elder.nickname}）
+                </button>
+                <button
+                  type="button"
+                  className={`pill-btn ${vitalScope === 'overview' ? 'active' : ''}`}
+                  onClick={() => setVitalScope('overview')}
+                >
+                  <Users size={15} />
+                  總覽（{elders.length} 位）
+                </button>
+              </div>
+            )}
             <button
               type="button"
               className="btn btn-secondary"
@@ -217,9 +245,93 @@ export default function VitalsView({
           </div>
         </div>
         <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: '0.94rem' }}>
-          定期追蹤收縮壓／舒張壓、脈搏與血糖變化，回診時可直接列印或匯出 CSV 提供醫師評估用藥調整。
+          每位長輩的收縮壓／舒張壓、脈搏與血糖皆獨立紀錄不混雜，回診時可直接列印或匯出 CSV 提供醫師評估。
         </p>
       </section>
+
+      {vitalScope === 'overview' && elders.length > 1 ? (
+        <section className="card">
+          <div className="grid-2">
+            {elders.map((person) => {
+              const pVitals = elderDataMap[person.id]?.vitals || [];
+              const pLatest = pVitals[pVitals.length - 1];
+              const pBp = pLatest ? evaluateBloodPressure(pLatest.systolic, pLatest.diastolic) : null;
+              const pGluc = pLatest ? evaluateGlucose(pLatest.glucose, pLatest.glucoseType) : null;
+              const isCurrent = person.id === elder.id;
+
+              return (
+                <div
+                  key={person.id}
+                  style={{
+                    padding: '1rem',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--bg-page)',
+                    border: isCurrent ? '2px solid var(--brand-primary)' : '1px solid var(--border-color)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.7rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <div>
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800 }}>
+                        {person.name}（{person.age} 歲）
+                      </div>
+                      <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                        累計量測 {pVitals.length} 筆
+                        {pLatest ? ` ・ 最新：${pLatest.label}` : ''}
+                      </div>
+                    </div>
+                    {onSelectElder && (
+                      <button
+                        type="button"
+                        className={`btn ${isCurrent ? 'btn-primary' : 'btn-secondary'}`}
+                        style={{ minHeight: '36px', padding: '0.25rem 0.75rem', fontSize: '0.84rem' }}
+                        onClick={() => {
+                          onSelectElder(person.id);
+                          setVitalScope('personal');
+                        }}
+                      >
+                        切換查看／新增量測
+                      </button>
+                    )}
+                  </div>
+
+                  {pLatest ? (
+                    <>
+                      <div className="tag-list">
+                        <span className="tag">
+                          血壓：{pLatest.systolic}/{pLatest.diastolic} mmHg
+                        </span>
+                        {pBp && <span className={`status-badge status-${pBp.level}`}>{pBp.label}</span>}
+                        <span className="tag">
+                          {pLatest.glucoseType}血糖：{pLatest.glucose} mg/dL
+                        </span>
+                        {pGluc && <span className={`status-badge status-${pGluc.level}`}>{pGluc.label}</span>}
+                      </div>
+                      <VitalsChart data={pVitals.slice(-7)} mode="bp" />
+                    </>
+                  ) : (
+                    <div
+                      style={{
+                        padding: '1rem',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px dashed var(--border-color)',
+                        color: 'var(--text-muted)',
+                        textAlign: 'center',
+                        fontSize: '0.9rem',
+                      }}
+                    >
+                      「{person.name}」尚未建立血壓量測紀錄，點擊上方按鈕即可開始紀錄。
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : (
+        <>
 
       {/* 新增量測表單 + 即時醫療判讀 */}
       <div className="grid-2">
@@ -580,6 +692,8 @@ export default function VitalsView({
           </div>
         )}
       </section>
+        </>
+      )}
     </div>
   );
 }
