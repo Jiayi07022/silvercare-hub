@@ -49,8 +49,8 @@ export const INITIAL_MEDICATIONS = [
     time: '08:00',
     purpose: '血壓穩定控制',
     note: '配合溫開水服用，避免配葡萄柚汁',
-    takenToday: true,
-    takenAt: '08:15',
+    takenToday: false,
+    takenAt: null,
   },
   {
     id: 'med-2',
@@ -64,8 +64,8 @@ export const INITIAL_MEDICATIONS = [
     time: '08:00',
     purpose: '骨骼保健與預防骨鬆',
     note: '飯後吸收效果較佳',
-    takenToday: true,
-    takenAt: '08:15',
+    takenToday: false,
+    takenAt: null,
   },
   {
     id: 'med-3',

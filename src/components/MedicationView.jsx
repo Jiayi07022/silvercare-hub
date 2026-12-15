@@ -83,6 +83,8 @@ function getDaysUntil(isoDate) {
 export default function MedicationView({
   elder,
   medications,
+  medResetTime = '00:00',
+  onUpdateMedResetTime,
   refillInfo,
   onCompleteRefill,
   onUpdateRefillDate,
@@ -407,6 +409,60 @@ export default function MedicationView({
             }}
           />
         </div>
+
+        {/* 每日規定時間自動重置打卡設定 */}
+        {onUpdateMedResetTime && (
+          <div
+            style={{
+              marginTop: '0.85rem',
+              padding: '0.7rem 0.9rem',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--bg-page)',
+              border: '1px solid var(--border-color)',
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.6rem',
+              fontSize: '0.88rem',
+            }}
+          >
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+              <Clock size={17} color="var(--brand-primary)" />
+              <label htmlFor="med-reset-time" style={{ fontWeight: 700 }}>
+                每日自動重置打卡時間：
+              </label>
+              <input
+                id="med-reset-time"
+                type="time"
+                className="input"
+                style={{ width: 'auto', minHeight: '34px', padding: '0.2rem 0.55rem', fontWeight: 700 }}
+                value={medResetTime}
+                onChange={(e) => onUpdateMedResetTime(e.target.value)}
+              />
+              <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                {[
+                  { time: '00:00', label: '午夜 00:00' },
+                  { time: '05:00', label: '清晨 05:00' },
+                  { time: '06:00', label: '早上 06:00' },
+                ].map((preset) => (
+                  <button
+                    key={preset.time}
+                    type="button"
+                    className={`btn ${medResetTime === preset.time ? 'btn-primary' : 'btn-secondary'}`}
+                    style={{ minHeight: '32px', padding: '0.15rem 0.6rem', fontSize: '0.78rem' }}
+                    onClick={() => onUpdateMedResetTime(preset.time)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.82rem' }}>
+              每天 {medResetTime} 自動清空服藥紀錄，不會把昨天吃過的藥誤算成今天！
+            </span>
+          </div>
+        )}
 
         {/* 即時用藥安全與交互作用掃描列 */}
         <div

@@ -58,6 +58,34 @@ function defaultRefillDate() {
   return d.toISOString().split('T')[0];
 }
 
+function formatLocalDateKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/**
+ * 依據每日規定重置時間（例如 '00:00' 或 '05:00'），計算目前所屬的服藥週期鍵值。
+ * 若尚未到今天的重置時間，仍屬於前一天的週期；一過重置時間就會進入新週期並自動歸零打卡。
+ */
+function getMedResetCycleKey(now = new Date(), resetTimeStr = '00:00') {
+  const [hStr, mStr] = String(resetTimeStr || '00:00').split(':');
+  const resetH = Number.isFinite(Number(hStr)) ? Number(hStr) : 0;
+  const resetM = Number.isFinite(Number(mStr)) ? Number(mStr) : 0;
+  const resetPoint = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    resetH,
+    resetM,
+    0,
+    0
+  );
+  const cycleDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (now < resetPoint) {
+    cycleDate.setDate(cycleDate.getDate() - 1);
+  }
+  return `${formatLocalDateKey(cycleDate)}@${String(resetH).padStart(2, '0')}:${String(resetM).padStart(2, '0')}`;
+}
+
 const INITIAL_MEMORY_NOTES = [
   { id: 'm1', item: '老花眼鏡', place: '客廳電視櫃左邊第一個抽屜' },
   { id: 'm2', item: '健保卡與慢箋', place: '書桌藍色拉鍊資料袋裡' },
@@ -106,8 +134,11 @@ function loadSavedState() {
 }
 
 function createDefaultElderData(todayKey) {
+  const defaultResetTime = '00:00';
   return {
-    medications: INITIAL_MEDICATIONS,
+    medications: INITIAL_MEDICATIONS.map((m) => ({ ...m, takenToday: false, takenAt: null })),
+    medResetTime: defaultResetTime,
+    medCycleKey: getMedResetCycleKey(new Date(), defaultResetTime),
     vitals: INITIAL_VITALS,
     schedules: INITIAL_SCHEDULES,
     careLogs: INITIAL_CARE_LOGS,
@@ -127,8 +158,11 @@ function createDefaultElderData(todayKey) {
 }
 
 function createEmptyElderData(todayKey, hospital = '') {
+  const defaultResetTime = '00:00';
   return {
     medications: [],
+    medResetTime: defaultResetTime,
+    medCycleKey: getMedResetCycleKey(new Date(), defaultResetTime),
     vitals: [],
     schedules: [],
     careLogs: [],
@@ -231,6 +265,7 @@ export default function App() {
       : createEmptyElderData(todayKey, activeElder.primaryHospital));
 
   const medications = activeData.medications || [];
+  const medResetTime = activeData.medResetTime || '00:00';
   const vitals = activeData.vitals || [];
   const schedules = activeData.schedules || [];
   const careLogs = activeData.careLogs || [];
@@ -302,6 +337,41 @@ export default function App() {
     const timer = setTimeout(() => setToastMsg(''), 3400);
     return () => clearTimeout(timer);
   }, [toastMsg]);
+
+  // 每日規定時間自動重置用藥打卡（啟動時立即檢查，之後每 30 秒檢查一次是否跨過設定重置時間）
+  useEffect(() => {
+    const checkAndResetDailyMeds = () => {
+      const now = new Date();
+      setElderDataMap((prev) => {
+        let changed = false;
+        const nextMap = { ...prev };
+        Object.keys(nextMap).forEach((elderId) => {
+          const entry = nextMap[elderId];
+          if (!entry) return;
+          const resetTime = entry.medResetTime || '00:00';
+          const currentCycleKey = getMedResetCycleKey(now, resetTime);
+          if (entry.medCycleKey !== currentCycleKey) {
+            changed = true;
+            nextMap[elderId] = {
+              ...entry,
+              medResetTime: resetTime,
+              medCycleKey: currentCycleKey,
+              medications: (entry.medications || []).map((m) => ({
+                ...m,
+                takenToday: false,
+                takenAt: null,
+              })),
+            };
+          }
+        });
+        return changed ? nextMap : prev;
+      });
+    };
+
+    checkAndResetDailyMeds();
+    const timer = setInterval(checkAndResetDailyMeds, 30 * 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   // 切換分頁或長輩／家屬模式時自動捲回頁面最頂端，避免停在下方
   useEffect(() => {
@@ -474,6 +544,13 @@ export default function App() {
   const handleResetTodayMeds = () => {
     setMedications((prev) => prev.map((m) => ({ ...m, takenToday: false, takenAt: null })));
     showToast('已重置今日所有服藥打卡狀態');
+  };
+
+  const handleUpdateMedResetTime = (nextTime) => {
+    if (!nextTime) return;
+    const nextCycleKey = getMedResetCycleKey(new Date(), nextTime);
+    updateActiveElderField('medResetTime', nextTime, { medCycleKey: nextCycleKey });
+    showToast(`已設定每日 ${nextTime} 自動重置服藥打卡`);
   };
 
   const handleAddVital = (record) => {
@@ -937,6 +1014,8 @@ export default function App() {
               key={activeElder.id}
               elder={activeElder}
               medications={medications}
+              medResetTime={medResetTime}
+              onUpdateMedResetTime={handleUpdateMedResetTime}
               refillInfo={refillInfo}
               onCompleteRefill={handleCompleteRefill}
               onUpdateRefillDate={(nextDate) => setRefillInfo((prev) => ({ ...prev, nextDate }))}
