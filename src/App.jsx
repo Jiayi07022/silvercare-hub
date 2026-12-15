@@ -5,6 +5,7 @@ import {
   ClipboardList,
   HeartPulse,
   Home,
+  Pencil,
   Pill,
   Plus,
   ShieldCheck,
@@ -284,7 +285,7 @@ export default function App() {
   const setBrainCorrectCount = (u) => updateActiveElderField('brainCorrectCount', u);
 
   const [showEmergency, setShowEmergency] = useState(false);
-  const [showAddElder, setShowAddElder] = useState(false);
+  const [elderModalMode, setElderModalMode] = useState(null); // null | 'add' | 'edit'
   const [showVoiceAssistant, setShowVoiceAssistant] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [mascotPopup, setMascotPopup] = useState(null);
@@ -413,16 +414,48 @@ export default function App() {
   };
 
   const handleToggleMed = (medId) => {
+    const targetMed = medications.find((m) => m.id === medId);
+    if (!targetMed) return;
+    const nextTaken = !targetMed.takenToday;
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    setMedications((prev) =>
-      prev.map((m) => {
-        if (m.id !== medId) return m;
-        const nextTaken = !m.takenToday;
-        showToast(nextTaken ? `已打卡服用：${m.name}` : `已取消服藥標記：${m.name}`);
-        return { ...m, takenToday: nextTaken, takenAt: nextTaken ? timeStr : null };
-      })
+
+    const updatedMeds = medications.map((m) =>
+      m.id === medId ? { ...m, takenToday: nextTaken, takenAt: nextTaken ? timeStr : null } : m
     );
+    setMedications(updatedMeds);
+
+    if (nextTaken) {
+      const takenCountAfter = updatedMeds.filter((m) => m.takenToday).length;
+      const totalCount = updatedMeds.length;
+      const allTakenAfter = totalCount > 0 && takenCountAfter === totalCount;
+
+      setCareLogs((prev) => [
+        {
+          id: `log-med-${Date.now()}`,
+          author: `${activeElder.nickname}（服藥打卡自動上傳）`,
+          createdAt: `今天 ${timeStr}`,
+          mood: allTakenAfter ? '今日藥單全數完成' : '按時服藥',
+          appetite: `${targetMed.slotLabel}（${targetMed.time}）`,
+          sleep: `已完成 ${takenCountAfter}/${totalCount} 項`,
+          note: `系統已自動同步服藥紀錄：於 ${timeStr} 打卡服用「${targetMed.name}」（${targetMed.dosage}）。${
+            allTakenAfter
+              ? '今日所有藥物已全數服用完畢！'
+              : `今日尚餘 ${totalCount - takenCountAfter} 項待服用。`
+          }`,
+        },
+        ...prev,
+      ]);
+
+      if (allTakenAfter) {
+        triggerFabHearts();
+        showToast('太棒了！今日所有藥物已服完，並自動同步至家人照護交接 ♥');
+      } else {
+        showToast(`已打卡服用：${targetMed.name}（已自動同步至照護交接）`);
+      }
+    } else {
+      showToast(`已取消服藥標記：${targetMed.name}`);
+    }
   };
 
   const handleAddMed = (med) => {
@@ -560,6 +593,30 @@ export default function App() {
     setMascotPopup(null);
     triggerFabHearts();
     showToast(`已建立獨立個案「${enriched.name}」，所有紀錄皆與其他個案分開 ♥`);
+  };
+
+  const handleUpdateElder = (updatedFields) => {
+    setElders((prev) =>
+      prev.map((e) => (e.id === updatedFields.id ? { ...e, ...updatedFields } : e))
+    );
+    triggerFabHearts();
+    showToast(`已更新守護對象「${updatedFields.name}」的檔案 ♥`);
+  };
+
+  const handleDeleteElder = (elderId) => {
+    if (elders.length <= 1) return;
+    const remaining = elders.filter((e) => e.id !== elderId);
+    setElders(remaining);
+    setElderDataMap((prev) => {
+      const next = { ...prev };
+      delete next[elderId];
+      return next;
+    });
+    if (activeElderId === elderId && remaining[0]) {
+      setActiveElderId(remaining[0].id);
+    }
+    setMascotPopup(null);
+    showToast('已刪除該位守護對象檔案');
   };
 
   const handleSelectElder = (id) => {
@@ -766,21 +823,33 @@ export default function App() {
         {/* 桌機版側邊導覽列 */}
         <aside className="sidebar-nav" aria-label="主功能選單">
           <div className="elder-badge-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontWeight: 800, color: 'var(--brand-primary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: 'var(--brand-primary)' }}>
                 <ShieldCheck size={20} />
                 守護對象檔案
               </div>
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ minHeight: '30px', padding: '0.15rem 0.55rem', fontSize: '0.78rem', gap: '0.2rem' }}
-                onClick={() => setShowAddElder(true)}
-                aria-label="新增守護對象"
-              >
-                <Plus size={14} />
-                新增
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: '30px', padding: '0.15rem 0.48rem', fontSize: '0.76rem', gap: '0.2rem' }}
+                  onClick={() => setElderModalMode('edit')}
+                  aria-label="編輯目前守護對象"
+                >
+                  <Pencil size={13} />
+                  編輯
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ minHeight: '30px', padding: '0.15rem 0.52rem', fontSize: '0.76rem', gap: '0.2rem' }}
+                  onClick={() => setElderModalMode('add')}
+                  aria-label="新增守護對象"
+                >
+                  <Plus size={14} />
+                  新增
+                </button>
+              </div>
             </div>
 
             {elders.length > 1 && (
@@ -843,7 +912,8 @@ export default function App() {
               elders={elders}
               activeElderId={activeElder.id}
               onSelectElder={handleSelectElder}
-              onOpenAddElder={() => setShowAddElder(true)}
+              onOpenAddElder={() => setElderModalMode('add')}
+              onOpenEditElder={() => setElderModalMode('edit')}
               onAddFamilyContact={handleAddFamilyContact}
               onDeleteFamilyContact={handleDeleteFamilyContact}
               userRole={userRole}
@@ -894,9 +964,6 @@ export default function App() {
             <VitalsView
               key={activeElder.id}
               elder={activeElder}
-              elders={elders}
-              elderDataMap={elderDataMap}
-              onSelectElder={handleSelectElder}
               vitals={vitals}
               doctorQuestions={doctorQuestions}
               onAddDoctorQuestion={(text) =>
@@ -1013,10 +1080,15 @@ export default function App() {
         />
       )}
 
-      {showAddElder && (
+      {elderModalMode && (
         <AddElderModal
-          onClose={() => setShowAddElder(false)}
+          mode={elderModalMode}
+          initialElder={elderModalMode === 'edit' ? activeElder : null}
+          canDelete={elders.length > 1}
+          onClose={() => setElderModalMode(null)}
           onAddElder={handleAddElder}
+          onUpdateElder={handleUpdateElder}
+          onDeleteElder={handleDeleteElder}
         />
       )}
 

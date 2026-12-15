@@ -1,16 +1,27 @@
 import React, { useState } from 'react';
-import { ShieldPlus, X } from 'lucide-react';
+import { Pencil, ShieldPlus, Trash2, X } from 'lucide-react';
 
-export default function AddElderModal({ onClose, onAddElder }) {
+export default function AddElderModal({
+  mode = 'add',
+  initialElder = null,
+  canDelete = false,
+  onClose,
+  onAddElder,
+  onUpdateElder,
+  onDeleteElder,
+}) {
+  const isEdit = mode === 'edit' && Boolean(initialElder);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
   const [form, setForm] = useState({
-    name: '',
-    nickname: '',
-    age: '75',
-    bloodType: 'O 型',
-    residence: '',
-    primaryHospital: '',
-    chronicText: '',
-    allergyText: '',
+    name: isEdit ? initialElder.name || '' : '',
+    nickname: isEdit ? initialElder.nickname || '' : '',
+    age: isEdit ? String(initialElder.age ?? 75) : '75',
+    bloodType: isEdit ? initialElder.bloodType || 'O 型' : 'O 型',
+    residence: isEdit ? initialElder.residence || '' : '',
+    primaryHospital: isEdit ? initialElder.primaryHospital || '' : '',
+    chronicText: isEdit ? (initialElder.chronicConditions || []).join('、') : '',
+    allergyText: isEdit ? (initialElder.allergies || []).join('、') : '',
     contactName: '',
     contactPhone: '',
   });
@@ -25,7 +36,10 @@ export default function AddElderModal({ onClose, onAddElder }) {
     }
 
     const parsedAge = Number(form.age);
-    const safeAge = Number.isFinite(parsedAge) && parsedAge >= 1 && parsedAge <= 120 ? Math.round(parsedAge) : 75;
+    const safeAge =
+      Number.isFinite(parsedAge) && parsedAge >= 1 && parsedAge <= 120
+        ? Math.round(parsedAge)
+        : 75;
 
     const splitList = (str) =>
       str
@@ -35,6 +49,23 @@ export default function AddElderModal({ onClose, onAddElder }) {
 
     const chronicConditions = splitList(form.chronicText);
     const allergies = splitList(form.allergyText);
+
+    if (isEdit && onUpdateElder) {
+      onUpdateElder({
+        id: initialElder.id,
+        name: trimmedName,
+        nickname: form.nickname.trim() || trimmedName,
+        age: safeAge,
+        bloodType: form.bloodType || '未知',
+        residence: form.residence.trim() || '未填寫居住區域',
+        primaryHospital: form.primaryHospital.trim() || '尚未設定主要就診醫院',
+        chronicConditions: chronicConditions.length > 0 ? chronicConditions : ['一般健康保養'],
+        allergies,
+      });
+      onClose();
+      return;
+    }
+
     const emergencyContacts = [];
     if (form.contactName.trim() && form.contactPhone.trim()) {
       emergencyContacts.push({
@@ -45,18 +76,20 @@ export default function AddElderModal({ onClose, onAddElder }) {
       });
     }
 
-    onAddElder({
-      id: `elder-${Date.now()}`,
-      name: trimmedName,
-      nickname: form.nickname.trim() || trimmedName,
-      age: safeAge,
-      bloodType: form.bloodType || '未知',
-      residence: form.residence.trim() || '未填寫居住區域',
-      primaryHospital: form.primaryHospital.trim() || '尚未設定主要就診醫院',
-      chronicConditions: chronicConditions.length > 0 ? chronicConditions : ['一般健康保養'],
-      allergies,
-      emergencyContacts,
-    });
+    if (onAddElder) {
+      onAddElder({
+        id: `elder-${Date.now()}`,
+        name: trimmedName,
+        nickname: form.nickname.trim() || trimmedName,
+        age: safeAge,
+        bloodType: form.bloodType || '未知',
+        residence: form.residence.trim() || '未填寫居住區域',
+        primaryHospital: form.primaryHospital.trim() || '尚未設定主要就診醫院',
+        chronicConditions: chronicConditions.length > 0 ? chronicConditions : ['一般健康保養'],
+        allergies,
+        emergencyContacts,
+      });
+    }
     onClose();
   };
 
@@ -68,8 +101,8 @@ export default function AddElderModal({ onClose, onAddElder }) {
             id="add-elder-title"
             style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--brand-primary)' }}
           >
-            <ShieldPlus size={24} />
-            新增守護對象檔案
+            {isEdit ? <Pencil size={22} /> : <ShieldPlus size={24} />}
+            {isEdit ? `編輯守護對象：${initialElder.name}` : '新增守護對象檔案'}
           </h2>
           <button type="button" className="btn btn-secondary" onClick={onClose} aria-label="關閉視窗">
             <X size={20} />
@@ -77,7 +110,9 @@ export default function AddElderModal({ onClose, onAddElder }) {
         </div>
 
         <p style={{ margin: '0 0 1rem', fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-          可為家中多位長輩建立獨立檔案，新增後可隨時於左側選單或首頁切換守護對象。
+          {isEdit
+            ? '修改基本資料、慢性病史或過敏藥物後，會立即同步至用藥頁驚嘆號提醒與緊急醫療卡。'
+            : '可為家中多位長輩建立獨立檔案，新增後可隨時於左側選單或首頁切換守護對象。'}
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -183,33 +218,37 @@ export default function AddElderModal({ onClose, onAddElder }) {
             />
           </div>
 
-          <div className="form-grid">
-            <div className="field">
-              <label htmlFor="elder-contact-name">主要家人聯絡人（選填）</label>
-              <input
-                id="elder-contact-name"
-                className="input"
-                placeholder="例如：陳小明（兒子）"
-                value={form.contactName}
-                onChange={(e) => setForm((p) => ({ ...p, contactName: e.target.value }))}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="elder-contact-phone">主要家人電話（選填）</label>
-              <input
-                id="elder-contact-phone"
-                type="tel"
-                className="input"
-                placeholder="例如：0912-000-111"
-                value={form.contactPhone}
-                onChange={(e) => setForm((p) => ({ ...p, contactPhone: e.target.value }))}
-              />
-            </div>
-          </div>
+          {!isEdit && (
+            <>
+              <div className="form-grid">
+                <div className="field">
+                  <label htmlFor="elder-contact-name">主要家人聯絡人（選填）</label>
+                  <input
+                    id="elder-contact-name"
+                    className="input"
+                    placeholder="例如：陳小明（兒子）"
+                    value={form.contactName}
+                    onChange={(e) => setForm((p) => ({ ...p, contactName: e.target.value }))}
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor="elder-contact-phone">主要家人電話（選填）</label>
+                  <input
+                    id="elder-contact-phone"
+                    type="tel"
+                    className="input"
+                    placeholder="例如：0912-000-111"
+                    value={form.contactPhone}
+                    onChange={(e) => setForm((p) => ({ ...p, contactPhone: e.target.value }))}
+                  />
+                </div>
+              </div>
 
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-            ※ 每位守護對象的用藥、血壓血糖、喝水、記憶本、家人與照護日誌皆完全獨立分開儲存。
-          </div>
+              <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
+                ※ 每位守護對象的用藥、血壓血糖、喝水、記憶本、家人與照護日誌皆完全獨立分開儲存。
+              </div>
+            </>
+          )}
 
           {errorMsg && (
             <div style={{ color: 'var(--status-danger)', fontWeight: 700, fontSize: '0.92rem' }}>
@@ -217,14 +256,78 @@ export default function AddElderModal({ onClose, onAddElder }) {
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem', marginTop: '0.25rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={onClose}>
-              取消
-            </button>
-            <button type="submit" className="btn btn-primary">
-              <ShieldPlus size={18} />
-              儲存並切換為此守護對象
-            </button>
+          {isEdit && canDelete && confirmDelete && (
+            <div
+              style={{
+                padding: '0.85rem',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--bg-danger-soft)',
+                border: '1.5px solid var(--status-danger)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.6rem',
+              }}
+            >
+              <span style={{ fontWeight: 700, color: 'var(--status-danger)', fontSize: '0.9rem' }}>
+                確定要刪除「{initialElder.name}」與其所有獨立紀錄嗎？
+              </span>
+              <div style={{ display: 'flex', gap: '0.45rem' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ minHeight: '36px', padding: '0.25rem 0.7rem', fontSize: '0.84rem' }}
+                  onClick={() => setConfirmDelete(false)}
+                >
+                  取消
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sos"
+                  style={{ minHeight: '36px', padding: '0.25rem 0.8rem', fontSize: '0.84rem', borderRadius: 'var(--radius-sm)' }}
+                  onClick={() => {
+                    if (onDeleteElder) onDeleteElder(initialElder.id);
+                    onClose();
+                  }}
+                >
+                  <Trash2 size={15} />
+                  確定刪除
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: isEdit && canDelete ? 'space-between' : 'flex-end',
+              alignItems: 'center',
+              gap: '0.6rem',
+              marginTop: '0.25rem',
+            }}
+          >
+            {isEdit && canDelete && !confirmDelete && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ color: 'var(--status-danger)', borderColor: 'var(--status-danger)' }}
+                onClick={() => setConfirmDelete(true)}
+              >
+                <Trash2 size={16} />
+                刪除此守護對象
+              </button>
+            )}
+            <div style={{ display: 'flex', gap: '0.6rem', marginLeft: 'auto' }}>
+              <button type="button" className="btn btn-secondary" onClick={onClose}>
+                取消
+              </button>
+              <button type="submit" className="btn btn-primary">
+                {isEdit ? <Pencil size={17} /> : <ShieldPlus size={18} />}
+                {isEdit ? '儲存檔案修改' : '儲存並切換為此守護對象'}
+              </button>
+            </div>
           </div>
         </form>
       </div>

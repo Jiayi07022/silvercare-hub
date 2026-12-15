@@ -7,6 +7,7 @@ import {
   Droplets,
   HeartPulse,
   MapPin,
+  Pencil,
   Phone,
   Pill,
   ShieldPlus,
@@ -34,6 +35,7 @@ export default function DashboardView({
   activeElderId,
   onSelectElder,
   onOpenAddElder,
+  onOpenEditElder,
   onAddFamilyContact,
   onDeleteFamilyContact,
   userRole,
@@ -426,6 +428,12 @@ export default function DashboardView({
           </h1>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+          {onOpenEditElder && (
+            <button type="button" className="btn btn-secondary" onClick={onOpenEditElder}>
+              <Pencil size={17} />
+              編輯檔案
+            </button>
+          )}
           {onOpenAddElder && (
             <button type="button" className="btn btn-secondary" onClick={onOpenAddElder}>
               <ShieldPlus size={18} />
