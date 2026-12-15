@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Brain, CheckCircle2, RefreshCw, Search, Utensils, Volume2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Brain, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, Search, Utensils, Volume2 } from 'lucide-react';
 import mascotHead from '../assets/mascot-head.png';
 import mascotHeadHappy from '../assets/mascot-head-happy.png';
 import { BRAIN_QUESTIONS, DAILY_QUIZ_SIZE } from '../data/brainQuestions';
@@ -132,16 +132,52 @@ export default function WellnessView({
   });
   const [selectedOpt, setSelectedOpt] = useState(null);
   const [status, setStatus] = useState('asking'); // 'asking' | 'correct' | 'retry'
+  const [autoNextSeconds, setAutoNextSeconds] = useState(null);
   const [keepPlayingAfterGoal, setKeepPlayingAfterGoal] = useState(false);
 
   const reachedDailyGoal = todayDoneIds.length >= DAILY_QUIZ_SIZE;
   const currentQ = BRAIN_QUESTIONS[qIdx] || BRAIN_QUESTIONS[0];
+
+  const handleNextQuestion = () => {
+    setAutoNextSeconds(null);
+    const nextAfterCurrent = BRAIN_QUESTIONS.findIndex(
+      (q, idx) => idx > qIdx && !usedIds.includes(q.id)
+    );
+    const anyUnused =
+      nextAfterCurrent >= 0
+        ? nextAfterCurrent
+        : BRAIN_QUESTIONS.findIndex((q) => !usedIds.includes(q.id));
+    setQIdx(anyUnused >= 0 ? anyUnused : (qIdx + 1) % BRAIN_QUESTIONS.length);
+    setSelectedOpt(null);
+    setStatus('asking');
+  };
+
+  const handlePrevQuestion = () => {
+    setAutoNextSeconds(null);
+    setQIdx((prev) => (prev - 1 + BRAIN_QUESTIONS.length) % BRAIN_QUESTIONS.length);
+    setSelectedOpt(null);
+    setStatus('asking');
+  };
+
+  // 答對後倒數 3 秒自動換下一題（長輩也可手動按「下一題」或「上一題」）
+  useEffect(() => {
+    if (status !== 'correct' || autoNextSeconds === null) return;
+    if (autoNextSeconds <= 0) {
+      handleNextQuestion();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setAutoNextSeconds((s) => (s !== null ? s - 1 : null));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [status, autoNextSeconds]);
 
   const handleAnswer = (optIdx) => {
     if (status === 'correct') return;
     setSelectedOpt(optIdx);
     if (optIdx === currentQ.answerIdx) {
       setStatus('correct');
+      setAutoNextSeconds(3);
       if (!todayDoneIds.includes(currentQ.id)) {
         const nextToday = [...todayDoneIds, currentQ.id];
         setTodayDoneIds(nextToday);
@@ -167,19 +203,6 @@ export default function WellnessView({
       setStatus('retry');
       onSpeakText(`差一點點沒關係喔！小提示：${currentQ.hint}`);
     }
-  };
-
-  const handleNextQuestion = () => {
-    const nextAfterCurrent = BRAIN_QUESTIONS.findIndex(
-      (q, idx) => idx > qIdx && !usedIds.includes(q.id)
-    );
-    const anyUnused =
-      nextAfterCurrent >= 0
-        ? nextAfterCurrent
-        : BRAIN_QUESTIONS.findIndex((q) => !usedIds.includes(q.id));
-    setQIdx(anyUnused >= 0 ? anyUnused : (qIdx + 1) % BRAIN_QUESTIONS.length);
-    setSelectedOpt(null);
-    setStatus('asking');
   };
 
   // 飲食紅綠燈篩選狀態
@@ -333,20 +356,11 @@ export default function WellnessView({
                   borderRadius: 'var(--radius-md)',
                   background: 'var(--bg-accent-soft)',
                   border: '1.5px solid var(--status-good)',
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: '0.65rem',
+                  fontWeight: 700,
+                  color: 'var(--status-good)',
                 }}
               >
-                <div style={{ fontWeight: 700, color: 'var(--status-good)' }}>
-                  ♥ 栗嘻嘻誇獎：{currentQ.explain}
-                </div>
-                <button type="button" className="btn btn-primary" onClick={handleNextQuestion}>
-                  <RefreshCw size={17} />
-                  {reachedDailyGoal && !keepPlayingAfterGoal ? '查看今日達標慶祝' : '再玩下一題'}
-                </button>
+                ♥ 栗嘻嘻誇獎：{currentQ.explain}
               </div>
             )}
 
@@ -365,6 +379,37 @@ export default function WellnessView({
                 💡 栗嘻嘻小提示：{currentQ.hint}（可以再選一次喔！）
               </div>
             )}
+
+            {/* 上一題／下一題（含答對 3 秒倒數提示） */}
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '0.65rem',
+                marginTop: '0.95rem',
+              }}
+            >
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={handlePrevQuestion}
+              >
+                <ChevronLeft size={18} />
+                上一題
+              </button>
+              <button
+                type="button"
+                className={`btn ${status === 'correct' ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={handleNextQuestion}
+              >
+                {status === 'correct' && autoNextSeconds !== null && autoNextSeconds > 0
+                  ? `下一題（${autoNextSeconds}秒）`
+                  : '下一題'}
+                <ChevronRight size={18} />
+              </button>
+            </div>
           </>
         )}
       </section>
