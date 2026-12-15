@@ -2,24 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { Brain, CheckCircle2, RefreshCw, Search, Utensils, Volume2 } from 'lucide-react';
 import mascotHead from '../assets/mascot-head.png';
 import mascotHeadHappy from '../assets/mascot-head-happy.png';
-import {
-  BRAIN_QUESTIONS,
-  DAILY_QUIZ_SIZE,
-  QUIZ_CYCLE_DAYS,
-} from '../data/brainQuestions';
+import { BRAIN_QUESTIONS, DAILY_QUIZ_SIZE } from '../data/brainQuestions';
 
 function getTodayDateKey() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-function getDefaultCycleDay() {
-  const now = new Date();
-  const localMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  return Math.floor(localMidnight / 86400000) % QUIZ_CYCLE_DAYS;
-}
-
-function loadCompletedIds(storageKey) {
+function loadJsonArray(storageKey) {
   try {
     const raw = localStorage.getItem(storageKey);
     const parsed = raw ? JSON.parse(raw) : [];
@@ -128,54 +118,49 @@ export default function WellnessView({
   onBrainQuizCorrect,
   onSpeakText,
 }) {
-  // 栗嘻嘻大腦活化測驗狀態（24 題分 3 天題組，每日 8 題不重複）
+  // 栗嘻嘻大腦活化測驗狀態（24 題題庫連續輪替，每天建議 8 題，全答完 24 題才重新循環）
   const todayKey = getTodayDateKey();
-  const [cycleDay, setCycleDay] = useState(() => getDefaultCycleDay());
-  const progressStorageKey = `silvercare_quiz_${elder.id || 'default'}_${todayKey}_day${cycleDay}`;
+  const poolKey = `silvercare_quiz_pool_${elder.id || 'default'}`;
+  const todayDoneKey = `silvercare_quiz_today_${elder.id || 'default'}_${todayKey}`;
 
-  const dailyQuestions = useMemo(() => {
-    const start = cycleDay * DAILY_QUIZ_SIZE;
-    return BRAIN_QUESTIONS.slice(start, start + DAILY_QUIZ_SIZE);
-  }, [cycleDay]);
-
-  const [completedIds, setCompletedIds] = useState(() => loadCompletedIds(progressStorageKey));
+  const [usedIds, setUsedIds] = useState(() => loadJsonArray(poolKey));
+  const [todayDoneIds, setTodayDoneIds] = useState(() => loadJsonArray(todayDoneKey));
   const [qIdx, setQIdx] = useState(() => {
-    const done = loadCompletedIds(progressStorageKey);
-    const firstPending = dailyQuestions.findIndex((q) => !done.includes(q.id));
-    return firstPending >= 0 ? firstPending : 0;
+    const used = loadJsonArray(poolKey);
+    const firstUnused = BRAIN_QUESTIONS.findIndex((q) => !used.includes(q.id));
+    return firstUnused >= 0 ? firstUnused : 0;
   });
   const [selectedOpt, setSelectedOpt] = useState(null);
   const [status, setStatus] = useState('asking'); // 'asking' | 'correct' | 'retry'
+  const [keepPlayingAfterGoal, setKeepPlayingAfterGoal] = useState(false);
 
-  const allDoneToday = dailyQuestions.every((q) => completedIds.includes(q.id));
-  const currentQ = dailyQuestions[qIdx] || dailyQuestions[0];
-
-  const switchCycleDay = (nextDay) => {
-    const nextKey = `silvercare_quiz_${elder.id || 'default'}_${todayKey}_day${nextDay}`;
-    const nextDone = loadCompletedIds(nextKey);
-    const nextList = BRAIN_QUESTIONS.slice(nextDay * DAILY_QUIZ_SIZE, (nextDay + 1) * DAILY_QUIZ_SIZE);
-    const firstPending = nextList.findIndex((q) => !nextDone.includes(q.id));
-    setCycleDay(nextDay);
-    setCompletedIds(nextDone);
-    setQIdx(firstPending >= 0 ? firstPending : 0);
-    setSelectedOpt(null);
-    setStatus('asking');
-  };
+  const reachedDailyGoal = todayDoneIds.length >= DAILY_QUIZ_SIZE;
+  const currentQ = BRAIN_QUESTIONS[qIdx] || BRAIN_QUESTIONS[0];
 
   const handleAnswer = (optIdx) => {
     if (status === 'correct') return;
     setSelectedOpt(optIdx);
     if (optIdx === currentQ.answerIdx) {
       setStatus('correct');
-      if (!completedIds.includes(currentQ.id)) {
-        const nextDone = [...completedIds, currentQ.id];
-        setCompletedIds(nextDone);
+      if (!todayDoneIds.includes(currentQ.id)) {
+        const nextToday = [...todayDoneIds, currentQ.id];
+        setTodayDoneIds(nextToday);
         try {
-          localStorage.setItem(progressStorageKey, JSON.stringify(nextDone));
+          localStorage.setItem(todayDoneKey, JSON.stringify(nextToday));
         } catch {
           // ignore storage quota errors
         }
         if (onBrainQuizCorrect) onBrainQuizCorrect();
+      }
+      if (!usedIds.includes(currentQ.id)) {
+        const nextUsed =
+          usedIds.length + 1 >= BRAIN_QUESTIONS.length ? [] : [...usedIds, currentQ.id];
+        setUsedIds(nextUsed);
+        try {
+          localStorage.setItem(poolKey, JSON.stringify(nextUsed));
+        } catch {
+          // ignore storage quota errors
+        }
       }
       onSpeakText(`答對囉！${elder.nickname}真聰明！${currentQ.explain}`);
     } else {
@@ -185,16 +170,14 @@ export default function WellnessView({
   };
 
   const handleNextQuestion = () => {
-    const nextPending = dailyQuestions.findIndex(
-      (q, idx) => idx > qIdx && !completedIds.includes(q.id)
+    const nextAfterCurrent = BRAIN_QUESTIONS.findIndex(
+      (q, idx) => idx > qIdx && !usedIds.includes(q.id)
     );
-    const anyPending =
-      nextPending >= 0
-        ? nextPending
-        : dailyQuestions.findIndex((q) => !completedIds.includes(q.id));
-    if (anyPending >= 0) {
-      setQIdx(anyPending);
-    }
+    const anyUnused =
+      nextAfterCurrent >= 0
+        ? nextAfterCurrent
+        : BRAIN_QUESTIONS.findIndex((q) => !usedIds.includes(q.id));
+    setQIdx(anyUnused >= 0 ? anyUnused : (qIdx + 1) % BRAIN_QUESTIONS.length);
     setSelectedOpt(null);
     setStatus('asking');
   };
@@ -228,9 +211,9 @@ export default function WellnessView({
           </h1>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
             <span className="status-badge status-good">
-              今日 {completedIds.length} / {DAILY_QUIZ_SIZE} 題 ・ 累計 {brainCorrectCount} 題
+              今日 {todayDoneIds.length} / {DAILY_QUIZ_SIZE} 題 ・ 累計 {brainCorrectCount} 題
             </span>
-            {!allDoneToday && (
+            {(!reachedDailyGoal || keepPlayingAfterGoal) && (
               <button
                 type="button"
                 className="btn btn-secondary"
@@ -244,38 +227,7 @@ export default function WellnessView({
           </div>
         </div>
 
-        {/* 3 天不重複題組說明與切換 */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.5rem',
-            marginBottom: '0.85rem',
-            fontSize: '0.86rem',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <span>
-            共 {BRAIN_QUESTIONS.length} 題精選題庫，每日 {DAILY_QUIZ_SIZE} 題、連續 {QUIZ_CYCLE_DAYS} 天不重複！
-          </span>
-          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
-            {[0, 1, 2].map((d) => (
-              <button
-                key={d}
-                type="button"
-                className={`btn ${cycleDay === d ? 'btn-primary' : 'btn-secondary'}`}
-                style={{ minHeight: '32px', padding: '0.15rem 0.65rem', fontSize: '0.8rem' }}
-                onClick={() => switchCycleDay(d)}
-              >
-                第 {d + 1} 天題組
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {allDoneToday && status !== 'correct' ? (
+        {reachedDailyGoal && !keepPlayingAfterGoal && status !== 'correct' ? (
           <div
             style={{
               padding: '1.25rem',
@@ -304,17 +256,20 @@ export default function WellnessView({
                   🎉 太棒了！{elder.nickname}已完成今日 {DAILY_QUIZ_SIZE} 題大腦活化測驗！
                 </div>
                 <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                  明天會自動換上全新 {DAILY_QUIZ_SIZE} 題（連續 {QUIZ_CYCLE_DAYS} 天不重複），也可以先體驗下一天題組喔！
+                  共有 {BRAIN_QUESTIONS.length} 題不重複題庫，明天會接著出新題目，三天都不會重複喔！
                 </div>
               </div>
             </div>
             <button
               type="button"
               className="btn btn-primary"
-              onClick={() => switchCycleDay((cycleDay + 1) % QUIZ_CYCLE_DAYS)}
+              onClick={() => {
+                setKeepPlayingAfterGoal(true);
+                handleNextQuestion();
+              }}
             >
               <RefreshCw size={17} />
-              體驗第 {((cycleDay + 1) % QUIZ_CYCLE_DAYS) + 1} 天題組（8 題）
+              還想再多玩一題
             </button>
           </div>
         ) : (
@@ -339,7 +294,7 @@ export default function WellnessView({
 
               <div className="quiz-bubble">
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
-                  <span className="tag">第 {cycleDay + 1} 天 ・ 第 {qIdx + 1} / {dailyQuestions.length} 題</span>
+                  <span className="tag">第 {qIdx + 1} / {BRAIN_QUESTIONS.length} 題</span>
                   <span className="tag">{currentQ.topic}</span>
                 </div>
                 <div style={{ fontSize: '1.1rem', fontWeight: 800, lineHeight: 1.5 }}>
@@ -390,7 +345,7 @@ export default function WellnessView({
                 </div>
                 <button type="button" className="btn btn-primary" onClick={handleNextQuestion}>
                   <RefreshCw size={17} />
-                  {allDoneToday ? '查看今日完成慶祝' : '再玩下一題'}
+                  {reachedDailyGoal && !keepPlayingAfterGoal ? '查看今日達標慶祝' : '再玩下一題'}
                 </button>
               </div>
             )}
