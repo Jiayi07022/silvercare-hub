@@ -157,16 +157,26 @@ export default function App() {
   const todayKey = new Date().toISOString().split('T')[0];
 
   const [elders, setElders] = useState(() => {
+    const defaultContactIds = new Set(ELDER_PROFILE.emergencyContacts.map((c) => c.id));
     if (Array.isArray(saved?.elders) && saved.elders.length > 0) {
-      return saved.elders.map((e, idx) => ({
-        ...e,
-        id: e.id || `elder-${idx + 1}`,
-        emergencyContacts: Array.isArray(e.emergencyContacts)
+      return saved.elders.map((e, idx) => {
+        const id = e.id || `elder-${idx + 1}`;
+        const rawContacts = Array.isArray(e.emergencyContacts)
           ? e.emergencyContacts
-          : e.id === ELDER_PROFILE.id
+          : id === ELDER_PROFILE.id
             ? ELDER_PROFILE.emergencyContacts
-            : [],
-      }));
+            : [];
+        // 清理舊版建立其他個案時誤複製到預設長輩的 c1/c2/c3 聯絡人，確保每個個案家人獨立
+        const cleanedContacts =
+          id === ELDER_PROFILE.id
+            ? rawContacts
+            : rawContacts.filter((c) => !defaultContactIds.has(c.id));
+        return {
+          ...e,
+          id,
+          emergencyContacts: cleanedContacts,
+        };
+      });
     }
     return [ELDER_PROFILE];
   });

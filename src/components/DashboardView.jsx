@@ -321,7 +321,7 @@ export default function DashboardView({
           <div className="card-header" style={{ marginBottom: '0.85rem' }}>
             <h2 className="card-title">
               <Phone size={22} color="var(--brand-primary)" />
-              一鍵打給家人（常用聯絡電話）
+              一鍵打給「{elder.nickname}」的家人（常用聯絡電話）
             </h2>
             {onAddFamilyContact && (
               <button
@@ -616,7 +616,7 @@ export default function DashboardView({
         <div className="card-header" style={{ marginBottom: '0.85rem' }}>
           <h2 className="card-title">
             <Phone size={20} color="var(--brand-primary)" />
-            家人與照護聯絡人
+            「{elder.nickname}」的家人與照護聯絡人
           </h2>
           {onAddFamilyContact && (
             <button

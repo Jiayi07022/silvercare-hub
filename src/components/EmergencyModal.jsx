@@ -97,7 +97,7 @@ export default function EmergencyModal({
         {/* 家屬緊急聯絡人 */}
         <div>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', marginBottom: '0.65rem' }}>
-            <h3 style={{ margin: 0, fontSize: '1rem' }}>家屬與照護團隊聯絡</h3>
+            <h3 style={{ margin: 0, fontSize: '1rem' }}>「{elder.nickname}」的家屬與照護團隊聯絡</h3>
             {onAddFamilyContact && (
               <button
                 type="button"
