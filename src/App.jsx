@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowUp,
   Brain,
+  ChevronDown,
+  ChevronUp,
   ClipboardList,
   HeartPulse,
   Home,
@@ -321,6 +323,7 @@ export default function App() {
 
   const [showEmergency, setShowEmergency] = useState(false);
   const [elderModalMode, setElderModalMode] = useState(null); // null | 'add' | 'edit'
+  const [elderCardOpen, setElderCardOpen] = useState(false);
   const [showVoiceAssistant, setShowVoiceAssistant] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
   const [mascotPopup, setMascotPopup] = useState(null);
@@ -899,67 +902,98 @@ export default function App() {
       <div className="workspace-body">
         {/* 桌機版側邊導覽列 */}
         <aside className="sidebar-nav" aria-label="主功能選單">
-          <div className="elder-badge-card">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.35rem', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, color: 'var(--brand-primary)' }}>
-                <ShieldCheck size={20} />
-                守護對象檔案
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ minHeight: '30px', padding: '0.15rem 0.48rem', fontSize: '0.76rem', gap: '0.2rem' }}
-                  onClick={() => setElderModalMode('edit')}
-                  aria-label="編輯目前守護對象"
-                >
-                  <Pencil size={13} />
-                  編輯
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  style={{ minHeight: '30px', padding: '0.15rem 0.52rem', fontSize: '0.76rem', gap: '0.2rem' }}
-                  onClick={() => setElderModalMode('add')}
-                  aria-label="新增守護對象"
-                >
-                  <Plus size={14} />
-                  新增
-                </button>
-              </div>
-            </div>
+          <div className="elder-badge-card" style={{ padding: elderCardOpen ? undefined : '0.75rem 0.9rem' }}>
+            <button
+              type="button"
+              onClick={() => setElderCardOpen((prev) => !prev)}
+              aria-expanded={elderCardOpen}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.45rem',
+                background: 'transparent',
+                border: 'none',
+                padding: 0,
+                cursor: 'pointer',
+                color: 'var(--brand-primary)',
+                fontWeight: 800,
+                fontSize: '0.96rem',
+                textAlign: 'left',
+              }}
+            >
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
+                <ShieldCheck size={20} style={{ flexShrink: 0 }} />
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {elderCardOpen ? '守護對象檔案' : `守護對象：${activeElder.name}`}
+                </span>
+              </span>
+              {elderCardOpen ? (
+                <ChevronUp size={18} style={{ flexShrink: 0 }} />
+              ) : (
+                <ChevronDown size={18} style={{ flexShrink: 0 }} />
+              )}
+            </button>
 
-            {elders.length > 1 && (
-              <div style={{ marginTop: '0.5rem' }}>
-                <select
-                  aria-label="切換守護對象"
-                  className="select"
-                  style={{ minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.84rem', fontWeight: 700 }}
-                  value={activeElder.id}
-                  onChange={(e) => handleSelectElder(e.target.value)}
-                >
-                  {elders.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}（{item.age} 歲）
-                    </option>
+            {elderCardOpen && (
+              <div style={{ marginTop: '0.7rem', paddingTop: '0.65rem', borderTop: '1px solid var(--border-color)' }}>
+                {elders.length > 1 && (
+                  <div style={{ marginBottom: '0.55rem' }}>
+                    <select
+                      aria-label="切換守護對象"
+                      className="select"
+                      style={{ minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.84rem', fontWeight: 700 }}
+                      value={activeElder.id}
+                      onChange={(e) => handleSelectElder(e.target.value)}
+                    >
+                      {elders.map((item) => (
+                        <option key={item.id} value={item.id}>
+                          {item.name}（{item.age} 歲）
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <div style={{ fontSize: '1.08rem', fontWeight: 800 }}>
+                  {activeElder.name}（{activeElder.age} 歲）
+                </div>
+                <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
+                  {activeElder.residence} ・ 血型 {activeElder.bloodType}
+                </div>
+                <div className="tag-list" style={{ marginTop: '0.55rem' }}>
+                  {activeElder.chronicConditions.slice(0, 2).map((c) => (
+                    <span key={c} className="tag">
+                      {c.split('（')[0]}
+                    </span>
                   ))}
-                </select>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.7rem' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
+                    onClick={() => setElderModalMode('edit')}
+                    aria-label="編輯目前守護對象"
+                  >
+                    <Pencil size={14} />
+                    編輯
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
+                    onClick={() => setElderModalMode('add')}
+                    aria-label="新增守護對象"
+                  >
+                    <Plus size={15} />
+                    新增
+                  </button>
+                </div>
               </div>
             )}
-
-            <div style={{ marginTop: '0.45rem', fontSize: '1.1rem', fontWeight: 800 }}>
-              {activeElder.name}（{activeElder.age} 歲）
-            </div>
-            <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '0.2rem' }}>
-              {activeElder.residence} ・ 血型 {activeElder.bloodType}
-            </div>
-            <div className="tag-list" style={{ marginTop: '0.6rem' }}>
-              {activeElder.chronicConditions.slice(0, 2).map((c) => (
-                <span key={c} className="tag">
-                  {c.split('（')[0]}
-                </span>
-              ))}
-            </div>
           </div>
 
           <nav className="nav-card">
