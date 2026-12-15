@@ -1078,9 +1078,6 @@ export default function App() {
             <VitalsView
               key={activeElder.id}
               elder={activeElder}
-              elders={elders}
-              elderDataMap={elderDataMap}
-              onSelectElder={handleSelectElder}
               vitals={vitals}
               doctorQuestions={doctorQuestions}
               onAddDoctorQuestion={(text) =>
