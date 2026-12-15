@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Brain,
   CheckCircle2,
@@ -250,242 +251,282 @@ export default function WellnessView({
     });
   }, [lightFilter, foodKeyword]);
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* 1. 栗嘻嘻每日大腦活化小測驗（支援右上角全螢幕專注模式） */}
-      <section
-        className="card"
+  const quizCardContent = (
+    <>
+      <div
+        className="card-header"
         style={
           isQuizFullscreen
             ? {
-                position: 'fixed',
-                inset: 0,
-                zIndex: 1200,
-                borderRadius: 0,
-                border: 'none',
-                overflowY: 'auto',
-                padding: 'clamp(1.2rem, 3vw, 2.5rem)',
-                display: 'flex',
-                flexDirection: 'column',
-                justifyContent: 'center',
-                background: 'var(--bg-page)',
+                position: 'sticky',
+                top: 0,
+                zIndex: 5,
+                background: 'var(--bg-surface)',
+                paddingBottom: '0.75rem',
+                marginBottom: '0.9rem',
+                borderBottom: '1px solid var(--border-color)',
               }
-            : { borderWidth: '2px', borderColor: 'var(--brand-primary)' }
+            : undefined
         }
       >
-        <div
-          style={
-            isQuizFullscreen
-              ? {
-                  width: '100%',
-                  maxWidth: '880px',
-                  margin: '0 auto',
-                  background: 'var(--bg-surface)',
-                  border: '2px solid var(--brand-primary)',
-                  borderRadius: 'var(--radius-lg)',
-                  padding: 'clamp(1.25rem, 3vw, 2.2rem)',
-                  boxShadow: 'var(--shadow-lg)',
-                }
-              : undefined
-          }
-        >
-        <div className="card-header">
-          <h1 className="card-title">
-            <Brain size={24} color="var(--brand-primary)" />
-            栗嘻嘻每日大腦活化小測驗
-          </h1>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-            <span className="status-badge status-good">
-              今日 {todayDoneIds.length} / {DAILY_QUIZ_SIZE} 題 ・ 累計 {brainCorrectCount} 題
-            </span>
-            {(!reachedDailyGoal || keepPlayingAfterGoal) && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
-                onClick={() => onSpeakText(`栗嘻嘻出題囉！${currentQ.question}`)}
-              >
-                <Volume2 size={16} />
-                聽栗嘻嘻唸題目
-              </button>
-            )}
+        <h1 className="card-title">
+          <Brain size={24} color="var(--brand-primary)" />
+          栗嘻嘻每日大腦活化小測驗
+        </h1>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
+          <span className="status-badge status-good">
+            今日 {todayDoneIds.length} / {DAILY_QUIZ_SIZE} 題 ・ 累計 {brainCorrectCount} 題
+          </span>
+          {(!reachedDailyGoal || keepPlayingAfterGoal) && (
             <button
               type="button"
-              className={`btn ${isQuizFullscreen ? 'btn-primary' : 'btn-secondary'}`}
+              className="btn btn-secondary"
               style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
-              onClick={() => setIsQuizFullscreen((prev) => !prev)}
-              aria-label={isQuizFullscreen ? '退出題目全螢幕' : '放大題目全螢幕'}
+              onClick={() => onSpeakText(`栗嘻嘻出題囉！${currentQ.question}`)}
             >
-              {isQuizFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-              {isQuizFullscreen ? '縮小視窗' : '全螢幕'}
+              <Volume2 size={16} />
+              聽栗嘻嘻唸題目
             </button>
-          </div>
+          )}
+          <button
+            type="button"
+            className={`btn ${isQuizFullscreen ? 'btn-primary' : 'btn-secondary'}`}
+            style={{ minHeight: '38px', padding: '0.35rem 0.85rem', fontSize: '0.85rem' }}
+            onClick={() => setIsQuizFullscreen((prev) => !prev)}
+            aria-label={isQuizFullscreen ? '退出題目全螢幕' : '放大題目全螢幕'}
+          >
+            {isQuizFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            {isQuizFullscreen ? '退出全螢幕' : '全螢幕'}
+          </button>
         </div>
+      </div>
 
-        {reachedDailyGoal && !keepPlayingAfterGoal && status !== 'correct' ? (
-          <div
-            style={{
-              padding: '1.25rem',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--bg-accent-soft)',
-              border: '2px solid var(--status-good)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '1rem',
+      {reachedDailyGoal && !keepPlayingAfterGoal && status !== 'correct' ? (
+        <div
+          style={{
+            padding: '1.25rem',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--bg-accent-soft)',
+            border: '2px solid var(--status-good)',
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '1rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+            <div className="mascot-avatar-wrap talking" style={{ width: '82px', height: '68px' }}>
+              <div className="mascot-hearts" aria-hidden="true">
+                <span className="heart-particle h1">♥</span>
+                <span className="heart-particle h2">♥</span>
+                <span className="heart-particle h3">♥</span>
+                <span className="heart-particle h4">♥</span>
+              </div>
+              <img src={mascotHeadHappy} alt="栗嘻嘻開心慶祝" className="mascot-head-img" />
+            </div>
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--status-good)' }}>
+                🎉 太棒了！{elder.nickname}已完成今日 {DAILY_QUIZ_SIZE} 題大腦活化測驗！
+              </div>
+              <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                共有 {BRAIN_QUESTIONS.length} 題不重複題庫，明天會接著出新題目，三天都不會重複喔！
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              setKeepPlayingAfterGoal(true);
+              handleNextQuestion();
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
-              <div className="mascot-avatar-wrap talking" style={{ width: '82px', height: '68px' }}>
+            <RefreshCw size={17} />
+            還想再多玩一題
+          </button>
+        </div>
+      ) : (
+        <>
+          {/* 栗嘻嘻提問氣泡區 */}
+          <div className="quiz-mascot-row">
+            <div className={`mascot-avatar-wrap ${status === 'correct' ? 'talking' : 'floating'}`} style={{ width: '90px', height: '74px' }}>
+              {status === 'correct' && (
                 <div className="mascot-hearts" aria-hidden="true">
                   <span className="heart-particle h1">♥</span>
                   <span className="heart-particle h2">♥</span>
                   <span className="heart-particle h3">♥</span>
                   <span className="heart-particle h4">♥</span>
                 </div>
-                <img src={mascotHeadHappy} alt="栗嘻嘻開心慶祝" className="mascot-head-img" />
+              )}
+              <img
+                src={status === 'correct' ? mascotHeadHappy : mascotHead}
+                alt="栗嘻嘻出題中"
+                className="mascot-head-img"
+              />
+            </div>
+
+            <div className="quiz-bubble">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
+                <span className="tag">第 {qIdx + 1} / {BRAIN_QUESTIONS.length} 題</span>
+                <span className="tag">{currentQ.topic}</span>
               </div>
-              <div>
-                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--status-good)' }}>
-                  🎉 太棒了！{elder.nickname}已完成今日 {DAILY_QUIZ_SIZE} 題大腦活化測驗！
-                </div>
-                <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
-                  共有 {BRAIN_QUESTIONS.length} 題不重複題庫，明天會接著出新題目，三天都不會重複喔！
-                </div>
+              <div style={{ fontSize: isQuizFullscreen ? '1.28rem' : '1.1rem', fontWeight: 800, lineHeight: 1.55 }}>
+                「{elder.nickname}～{currentQ.question}」
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setKeepPlayingAfterGoal(true);
-                handleNextQuestion();
-              }}
-            >
-              <RefreshCw size={17} />
-              還想再多玩一題
-            </button>
           </div>
-        ) : (
-          <>
-            {/* 栗嘻嘻提問氣泡區 */}
-            <div className="quiz-mascot-row">
-              <div className={`mascot-avatar-wrap ${status === 'correct' ? 'talking' : 'floating'}`} style={{ width: '90px', height: '74px' }}>
-                {status === 'correct' && (
-                  <div className="mascot-hearts" aria-hidden="true">
-                    <span className="heart-particle h1">♥</span>
-                    <span className="heart-particle h2">♥</span>
-                    <span className="heart-particle h3">♥</span>
-                    <span className="heart-particle h4">♥</span>
-                  </div>
-                )}
-                <img
-                  src={status === 'correct' ? mascotHeadHappy : mascotHead}
-                  alt="栗嘻嘻出題中"
-                  className="mascot-head-img"
-                />
-              </div>
 
-              <div className="quiz-bubble">
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
-                  <span className="tag">第 {qIdx + 1} / {BRAIN_QUESTIONS.length} 題</span>
-                  <span className="tag">{currentQ.topic}</span>
-                </div>
-                <div style={{ fontSize: '1.1rem', fontWeight: 800, lineHeight: 1.5 }}>
-                  「{elder.nickname}～{currentQ.question}」
-                </div>
-              </div>
-            </div>
+          {/* 大按鈕選項 */}
+          <div style={{ display: 'grid', gap: '0.7rem', marginTop: '1rem' }}>
+            {currentQ.options.map((opt, idx) => {
+              const isPicked = selectedOpt === idx;
+              const isRight = status === 'correct' && idx === currentQ.answerIdx;
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  className={`btn ${isRight ? 'btn-primary' : isPicked ? 'btn-warm' : 'btn-secondary'}`}
+                  style={{
+                    minHeight: isQuizFullscreen ? '60px' : '52px',
+                    justifyContent: 'flex-start',
+                    fontSize: isQuizFullscreen ? '1.15rem' : '1.02rem',
+                    padding: '0.75rem 1.15rem',
+                  }}
+                  onClick={() => handleAnswer(idx)}
+                >
+                  <span className="tag" style={{ marginRight: '0.35rem' }}>{idx + 1}</span>
+                  {opt}
+                  {isRight && <CheckCircle2 size={20} style={{ marginLeft: 'auto' }} />}
+                </button>
+              );
+            })}
+          </div>
 
-            {/* 大按鈕選項 */}
-            <div style={{ display: 'grid', gap: '0.6rem', marginTop: '1rem' }}>
-              {currentQ.options.map((opt, idx) => {
-                const isPicked = selectedOpt === idx;
-                const isRight = status === 'correct' && idx === currentQ.answerIdx;
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    className={`btn ${isRight ? 'btn-primary' : isPicked ? 'btn-warm' : 'btn-secondary'}`}
-                    style={{ minHeight: '52px', justifyContent: 'flex-start', fontSize: '1.02rem', padding: '0.7rem 1.1rem' }}
-                    onClick={() => handleAnswer(idx)}
-                  >
-                    <span className="tag" style={{ marginRight: '0.35rem' }}>{idx + 1}</span>
-                    {opt}
-                    {isRight && <CheckCircle2 size={20} style={{ marginLeft: 'auto' }} />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* 栗嘻嘻即時回饋 */}
-            {status === 'correct' && (
-              <div
-                style={{
-                  marginTop: '0.9rem',
-                  padding: '0.9rem 1rem',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-accent-soft)',
-                  border: '1.5px solid var(--status-good)',
-                  fontWeight: 700,
-                  color: 'var(--status-good)',
-                }}
-              >
-                ♥ 栗嘻嘻誇獎：{currentQ.explain}
-              </div>
-            )}
-
-            {status === 'retry' && (
-              <div
-                style={{
-                  marginTop: '0.9rem',
-                  padding: '0.85rem 1rem',
-                  borderRadius: 'var(--radius-md)',
-                  background: 'var(--bg-warning-soft)',
-                  border: '1.5px solid var(--status-warning)',
-                  fontWeight: 700,
-                  color: 'var(--status-warning)',
-                }}
-              >
-                💡 栗嘻嘻小提示：{currentQ.hint}（可以再選一次喔！）
-              </div>
-            )}
-
-            {/* 上一題／下一題（含答對 3 秒倒數提示） */}
+          {/* 栗嘻嘻即時回饋 */}
+          {status === 'correct' && (
             <div
               style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: '0.65rem',
-                marginTop: '0.95rem',
+                marginTop: '0.9rem',
+                padding: '0.9rem 1rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--bg-accent-soft)',
+                border: '1.5px solid var(--status-good)',
+                fontWeight: 700,
+                color: 'var(--status-good)',
               }}
             >
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handlePrevQuestion}
-              >
-                <ChevronLeft size={18} />
-                上一題
-              </button>
-              <button
-                type="button"
-                className={`btn ${status === 'correct' ? 'btn-primary' : 'btn-secondary'}`}
-                onClick={handleNextQuestion}
-              >
-                {status === 'correct' && autoNextSeconds !== null && autoNextSeconds > 0
-                  ? `下一題（${autoNextSeconds}秒）`
-                  : '下一題'}
-                <ChevronRight size={18} />
-              </button>
+              ♥ 栗嘻嘻誇獎：{currentQ.explain}
             </div>
-          </>
-        )}
-        </div>
-      </section>
+          )}
+
+          {status === 'retry' && (
+            <div
+              style={{
+                marginTop: '0.9rem',
+                padding: '0.85rem 1rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--bg-warning-soft)',
+                border: '1.5px solid var(--status-warning)',
+                fontWeight: 700,
+                color: 'var(--status-warning)',
+              }}
+            >
+              💡 栗嘻嘻小提示：{currentQ.hint}（可以再選一次喔！）
+            </div>
+          )}
+
+          {/* 上一題／下一題（含答對 3 秒倒數提示） */}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              gap: '0.65rem',
+              marginTop: '1rem',
+            }}
+          >
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={handlePrevQuestion}
+            >
+              <ChevronLeft size={18} />
+              上一題
+            </button>
+            <button
+              type="button"
+              className={`btn ${status === 'correct' ? 'btn-primary' : 'btn-secondary'}`}
+              onClick={handleNextQuestion}
+            >
+              {status === 'correct' && autoNextSeconds !== null && autoNextSeconds > 0
+                ? `下一題（${autoNextSeconds}秒）`
+                : '下一題'}
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </>
+      )}
+    </>
+  );
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      {/* 1. 栗嘻嘻每日大腦活化小測驗（支援右上角全螢幕專注模式，使用 Portal 確保不卡住） */}
+      {isQuizFullscreen ? (
+        <>
+          <section className="card" style={{ borderWidth: '2px', borderColor: 'var(--brand-primary)', textAlign: 'center', padding: '1.5rem' }}>
+            <p style={{ margin: '0 0 0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              正在全螢幕專注答題模式中
+            </p>
+            <button type="button" className="btn btn-primary" onClick={() => setIsQuizFullscreen(false)}>
+              <Minimize2 size={16} />
+              返回一般視窗
+            </button>
+          </section>
+          {createPortal(
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="栗嘻嘻大腦活化測驗全螢幕模式"
+              onClick={(e) => {
+                if (e.target === e.currentTarget) setIsQuizFullscreen(false);
+              }}
+              style={{
+                position: 'fixed',
+                inset: 0,
+                zIndex: 3000,
+                background: 'rgba(15, 23, 42, 0.55)',
+                backdropFilter: 'blur(4px)',
+                overflowY: 'auto',
+                WebkitOverflowScrolling: 'touch',
+                padding: 'clamp(0.85rem, 2.5vw, 2rem)',
+              }}
+            >
+              <div
+                className="card"
+                style={{
+                  width: '100%',
+                  maxWidth: '900px',
+                  margin: '0 auto',
+                  borderWidth: '2px',
+                  borderColor: 'var(--brand-primary)',
+                  padding: 'clamp(1.1rem, 2.8vw, 2rem)',
+                  boxShadow: 'var(--shadow-lg)',
+                }}
+              >
+                {quizCardContent}
+              </div>
+            </div>,
+            document.body
+          )}
+        </>
+      ) : (
+        <section className="card" style={{ borderWidth: '2px', borderColor: 'var(--brand-primary)' }}>
+          {quizCardContent}
+        </section>
+      )}
 
       {/* 2. 銀髮慢性病飲食紅綠燈（結合藥物禁忌） */}
       <section className="card">
