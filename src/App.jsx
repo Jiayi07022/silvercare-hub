@@ -744,6 +744,7 @@ export default function App() {
   return (
     <div className="app-shell">
       <AccessibilityBar
+        elderResidence={activeElder.residence}
         fontSize={fontSize}
         setFontSize={setFontSize}
         colorTheme={colorTheme}

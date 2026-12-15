@@ -15,7 +15,12 @@ import {
   VolumeX,
   X,
 } from 'lucide-react';
-import { fetchTaipeiWeather, getClothingAdvice, mapWeatherCode } from '../utils/weather';
+import {
+  fetchDailyWeather,
+  getClothingAdvice,
+  mapWeatherCode,
+  resolveCityFromResidence,
+} from '../utils/weather';
 
 const THEME_OPTIONS = [
   { id: 'pink-blossom', label: '櫻花粉', dotA: '#d14d7f', dotB: '#fbe7ef' },
@@ -39,6 +44,7 @@ const FONT_OPTIONS = [
 ];
 
 export default function AccessibilityBar({
+  elderResidence = '台北市大安區',
   fontSize,
   setFontSize,
   colorTheme,
@@ -57,7 +63,15 @@ export default function AccessibilityBar({
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const [liveWeather, setLiveWeather] = useState({ temp: 19, code: 2, isLive: false });
+  const cityInfo = resolveCityFromResidence(elderResidence);
+  const [liveWeather, setLiveWeather] = useState({
+    temp: null,
+    minTemp: null,
+    maxTemp: null,
+    code: 2,
+    cityName: cityInfo.name,
+    isLive: false,
+  });
   const [weatherDemoMode, setWeatherDemoMode] = useState('auto');
 
   useEffect(() => {
@@ -67,24 +81,38 @@ export default function AccessibilityBar({
 
   useEffect(() => {
     let active = true;
-    fetchTaipeiWeather()
-      .then((info) => {
-        if (active) setLiveWeather(info);
+    const loadWeather = () => {
+      fetchDailyWeather({
+        lat: cityInfo.lat,
+        lon: cityInfo.lon,
+        cityName: cityInfo.name,
       })
-      .catch(() => {
-        // 離線或阻擋時維持預設參考氣溫
-      });
+        .then((info) => {
+          if (active) setLiveWeather(info);
+        })
+        .catch(() => {
+          // 離線或連線受限時保留先前數值
+        });
+    };
+    loadWeather();
+    const refreshTimer = setInterval(loadWeather, 15 * 60 * 1000);
     return () => {
       active = false;
+      clearInterval(refreshTimer);
     };
-  }, []);
+  }, [cityInfo.lat, cityInfo.lon, cityInfo.name]);
 
+  const currentTemp = liveWeather.temp ?? 22;
   const displayTemp =
-    weatherDemoMode === 'cold' ? 13 : weatherDemoMode === 'hot' ? 32 : liveWeather.temp;
+    weatherDemoMode === 'cold' ? 13 : weatherDemoMode === 'hot' ? 32 : currentTemp;
   const displayCode =
     weatherDemoMode === 'cold' ? 3 : weatherDemoMode === 'hot' ? 0 : liveWeather.code;
   const weatherMeta = mapWeatherCode(displayCode);
-  const dressAdvice = getClothingAdvice(displayTemp);
+  const dressAdvice = getClothingAdvice(
+    displayTemp,
+    weatherDemoMode === 'auto' ? liveWeather.minTemp : null,
+    weatherDemoMode === 'auto' ? liveWeather.maxTemp : null
+  );
 
   const cycleWeatherPreview = () => {
     setWeatherDemoMode((prev) => (prev === 'auto' ? 'cold' : prev === 'cold' ? 'hot' : 'auto'));
@@ -134,7 +162,12 @@ export default function AccessibilityBar({
                 {weatherMeta.symbol}
               </span>
               <span>
-                台北 {displayTemp}°C {weatherMeta.label}
+                {liveWeather.cityName || cityInfo.name} {displayTemp}°C {weatherMeta.label}
+                {weatherDemoMode === 'auto' &&
+                liveWeather.minTemp !== null &&
+                liveWeather.maxTemp !== null
+                  ? `（今日 ${liveWeather.minTemp}°～${liveWeather.maxTemp}°）`
+                  : ''}
                 {weatherDemoMode !== 'auto' ? '（試看）' : ''}
               </span>
             </button>
