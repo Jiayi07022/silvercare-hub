@@ -2,63 +2,32 @@ import React, { useMemo, useState } from 'react';
 import { Brain, CheckCircle2, RefreshCw, Search, Utensils, Volume2 } from 'lucide-react';
 import mascotHead from '../assets/mascot-head.png';
 import mascotHeadHappy from '../assets/mascot-head-happy.png';
+import {
+  BRAIN_QUESTIONS,
+  DAILY_QUIZ_SIZE,
+  QUIZ_CYCLE_DAYS,
+} from '../data/brainQuestions';
 
-const BRAIN_QUESTIONS = [
-  {
-    id: 'q1',
-    topic: '生活算數',
-    question: '去市場買一把青菜 35 元、一盒豆腐 25 元，付給老闆 100 元，應該找回多少元呢？',
-    options: ['30 元', '40 元', '45 元'],
-    answerIdx: 1,
-    hint: '35 加 25 等於 60 元，100 減 60 就是答案囉！',
-    explain: '35 + 25 = 60 元，付 100 元找回 40 元，奶奶算數超快！',
-  },
-  {
-    id: 'q2',
-    topic: '用藥常識',
-    question: '服用「脈優」這類降血壓藥期間，請問哪一種水果千萬不能一起吃呢？',
-    options: ['芭樂', '蘋果', '葡萄柚'],
-    answerIdx: 2,
-    hint: '這種柑橘類水果會影響肝臟代謝血壓藥喔！',
-    explain: '沒錯！葡萄柚（與柚子）會影響降壓藥與血脂藥代謝，吃藥期間要避開！',
-  },
-  {
-    id: 'q3',
-    topic: '防跌安全',
-    question: '冬天氣溫降到 14 度，早上剛睡醒時哪一個動作最安全？',
-    options: ['馬上快速站起來去刷牙', '先坐床邊 30 秒穿保暖外套再起身', '光腳踩冰涼地板走去開窗'],
-    answerIdx: 1,
-    hint: '慢慢起身可以預防姿勢性低血壓頭暈喔！',
-    explain: '太棒了！先坐床邊 30 秒讓血壓穩定、穿上外套再下床最安全！',
-  },
-  {
-    id: 'q4',
-    topic: '日常記憶',
-    question: '今天目標喝 8 杯 250ml 溫開水，下午已經喝了 5 杯，還差幾杯就達標了呢？',
-    options: ['2 杯', '3 杯', '4 杯'],
-    answerIdx: 1,
-    hint: '8 減 5 等於多少呢？',
-    explain: '答對了！再喝 3 杯溫開水就達成 2000ml 滿分目標囉！',
-  },
-  {
-    id: 'q5',
-    topic: '長照常識',
-    question: '在台灣如果想申請長照 2.0 居家服務或輔具補助，可以直撥哪一支專線？',
-    options: ['1966', '1999', '165'],
-    answerIdx: 0,
-    hint: '諧音記法：「依舊溜溜」長照專線！',
-    explain: '完全正確！撥打 1966 長照專線（前 5 分鐘免費）就能申請照管中心評估！',
-  },
-  {
-    id: 'q6',
-    topic: '健康飲食',
-    question: '下午肚子有點餓，哪一樣點心對血壓與血糖控制最友善？',
-    options: ['鹹酥雞配珍珠奶茶', '無糖豆漿配一小把原味堅果', '泡麵加醃漬脆瓜'],
-    answerIdx: 1,
-    hint: '挑選低糖、低鈉又有優質蛋白質的食物最棒！',
-    explain: '好厲害！無糖豆漿與原味堅果低鈉又穩血糖，是非常棒的樂齡點心！',
-  },
-];
+function getTodayDateKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function getDefaultCycleDay() {
+  const now = new Date();
+  const localMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return Math.floor(localMidnight / 86400000) % QUIZ_CYCLE_DAYS;
+}
+
+function loadCompletedIds(storageKey) {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
 
 const FOOD_TRAFFIC_LIST = [
   {
@@ -159,18 +128,55 @@ export default function WellnessView({
   onBrainQuizCorrect,
   onSpeakText,
 }) {
-  // 栗嘻嘻大腦活化測驗狀態
-  const [qIdx, setQIdx] = useState(0);
+  // 栗嘻嘻大腦活化測驗狀態（24 題分 3 天題組，每日 8 題不重複）
+  const todayKey = getTodayDateKey();
+  const [cycleDay, setCycleDay] = useState(() => getDefaultCycleDay());
+  const progressStorageKey = `silvercare_quiz_${elder.id || 'default'}_${todayKey}_day${cycleDay}`;
+
+  const dailyQuestions = useMemo(() => {
+    const start = cycleDay * DAILY_QUIZ_SIZE;
+    return BRAIN_QUESTIONS.slice(start, start + DAILY_QUIZ_SIZE);
+  }, [cycleDay]);
+
+  const [completedIds, setCompletedIds] = useState(() => loadCompletedIds(progressStorageKey));
+  const [qIdx, setQIdx] = useState(() => {
+    const done = loadCompletedIds(progressStorageKey);
+    const firstPending = dailyQuestions.findIndex((q) => !done.includes(q.id));
+    return firstPending >= 0 ? firstPending : 0;
+  });
   const [selectedOpt, setSelectedOpt] = useState(null);
   const [status, setStatus] = useState('asking'); // 'asking' | 'correct' | 'retry'
 
-  const currentQ = BRAIN_QUESTIONS[qIdx];
+  const allDoneToday = dailyQuestions.every((q) => completedIds.includes(q.id));
+  const currentQ = dailyQuestions[qIdx] || dailyQuestions[0];
+
+  const switchCycleDay = (nextDay) => {
+    const nextKey = `silvercare_quiz_${elder.id || 'default'}_${todayKey}_day${nextDay}`;
+    const nextDone = loadCompletedIds(nextKey);
+    const nextList = BRAIN_QUESTIONS.slice(nextDay * DAILY_QUIZ_SIZE, (nextDay + 1) * DAILY_QUIZ_SIZE);
+    const firstPending = nextList.findIndex((q) => !nextDone.includes(q.id));
+    setCycleDay(nextDay);
+    setCompletedIds(nextDone);
+    setQIdx(firstPending >= 0 ? firstPending : 0);
+    setSelectedOpt(null);
+    setStatus('asking');
+  };
 
   const handleAnswer = (optIdx) => {
+    if (status === 'correct') return;
     setSelectedOpt(optIdx);
     if (optIdx === currentQ.answerIdx) {
       setStatus('correct');
-      if (onBrainQuizCorrect) onBrainQuizCorrect();
+      if (!completedIds.includes(currentQ.id)) {
+        const nextDone = [...completedIds, currentQ.id];
+        setCompletedIds(nextDone);
+        try {
+          localStorage.setItem(progressStorageKey, JSON.stringify(nextDone));
+        } catch {
+          // ignore storage quota errors
+        }
+        if (onBrainQuizCorrect) onBrainQuizCorrect();
+      }
       onSpeakText(`答對囉！${elder.nickname}真聰明！${currentQ.explain}`);
     } else {
       setStatus('retry');
@@ -179,7 +185,16 @@ export default function WellnessView({
   };
 
   const handleNextQuestion = () => {
-    setQIdx((prev) => (prev + 1) % BRAIN_QUESTIONS.length);
+    const nextPending = dailyQuestions.findIndex(
+      (q, idx) => idx > qIdx && !completedIds.includes(q.id)
+    );
+    const anyPending =
+      nextPending >= 0
+        ? nextPending
+        : dailyQuestions.findIndex((q) => !completedIds.includes(q.id));
+    if (anyPending >= 0) {
+      setQIdx(anyPending);
+    }
     setSelectedOpt(null);
     setStatus('asking');
   };
@@ -212,109 +227,190 @@ export default function WellnessView({
             栗嘻嘻每日大腦活化小測驗
           </h1>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', alignItems: 'center' }}>
-            <span className="status-badge status-good">累計答對 {brainCorrectCount} 題</span>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
-              onClick={() => onSpeakText(`栗嘻嘻出題囉！${currentQ.question}`)}
-            >
-              <Volume2 size={16} />
-              聽栗嘻嘻唸題目
-            </button>
-          </div>
-        </div>
-
-        {/* 栗嘻嘻提問氣泡區 */}
-        <div className="quiz-mascot-row">
-          <div className={`mascot-avatar-wrap ${status === 'correct' ? 'talking' : 'floating'}`} style={{ width: '90px', height: '74px' }}>
-            {status === 'correct' && (
-              <div className="mascot-hearts" aria-hidden="true">
-                <span className="heart-particle h1">♥</span>
-                <span className="heart-particle h2">♥</span>
-                <span className="heart-particle h3">♥</span>
-                <span className="heart-particle h4">♥</span>
-              </div>
-            )}
-            <img
-              src={status === 'correct' ? mascotHeadHappy : mascotHead}
-              alt="栗嘻嘻出題中"
-              className="mascot-head-img"
-            />
-          </div>
-
-          <div className="quiz-bubble">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem' }}>
-              <span className="tag">第 {qIdx + 1} / {BRAIN_QUESTIONS.length} 題</span>
-              <span className="tag">{currentQ.topic}</span>
-            </div>
-            <div style={{ fontSize: '1.1rem', fontWeight: 800, lineHeight: 1.5 }}>
-              「{elder.nickname}～{currentQ.question}」
-            </div>
-          </div>
-        </div>
-
-        {/* 大按鈕選項 */}
-        <div style={{ display: 'grid', gap: '0.6rem', marginTop: '1rem' }}>
-          {currentQ.options.map((opt, idx) => {
-            const isPicked = selectedOpt === idx;
-            const isRight = status === 'correct' && idx === currentQ.answerIdx;
-            return (
+            <span className="status-badge status-good">
+              今日 {completedIds.length} / {DAILY_QUIZ_SIZE} 題 ・ 累計 {brainCorrectCount} 題
+            </span>
+            {!allDoneToday && (
               <button
-                key={opt}
                 type="button"
-                className={`btn ${isRight ? 'btn-primary' : isPicked ? 'btn-warm' : 'btn-secondary'}`}
-                style={{ minHeight: '52px', justifyContent: 'flex-start', fontSize: '1.02rem', padding: '0.7rem 1.1rem' }}
-                onClick={() => handleAnswer(idx)}
+                className="btn btn-secondary"
+                style={{ minHeight: '38px', padding: '0.35rem 0.75rem', fontSize: '0.85rem' }}
+                onClick={() => onSpeakText(`栗嘻嘻出題囉！${currentQ.question}`)}
               >
-                <span className="tag" style={{ marginRight: '0.35rem' }}>{idx + 1}</span>
-                {opt}
-                {isRight && <CheckCircle2 size={20} style={{ marginLeft: 'auto' }} />}
+                <Volume2 size={16} />
+                聽栗嘻嘻唸題目
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
 
-        {/* 栗嘻嘻即時回饋 */}
-        {status === 'correct' && (
+        {/* 3 天不重複題組說明與切換 */}
+        <div
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.5rem',
+            marginBottom: '0.85rem',
+            fontSize: '0.86rem',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <span>
+            共 {BRAIN_QUESTIONS.length} 題精選題庫，每日 {DAILY_QUIZ_SIZE} 題、連續 {QUIZ_CYCLE_DAYS} 天不重複！
+          </span>
+          <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+            {[0, 1, 2].map((d) => (
+              <button
+                key={d}
+                type="button"
+                className={`btn ${cycleDay === d ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ minHeight: '32px', padding: '0.15rem 0.65rem', fontSize: '0.8rem' }}
+                onClick={() => switchCycleDay(d)}
+              >
+                第 {d + 1} 天題組
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {allDoneToday && status !== 'correct' ? (
           <div
             style={{
-              marginTop: '0.9rem',
-              padding: '0.9rem 1rem',
+              padding: '1.25rem',
               borderRadius: 'var(--radius-md)',
               background: 'var(--bg-accent-soft)',
-              border: '1.5px solid var(--status-good)',
+              border: '2px solid var(--status-good)',
               display: 'flex',
               flexWrap: 'wrap',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '0.65rem',
+              gap: '1rem',
             }}
           >
-            <div style={{ fontWeight: 700, color: 'var(--status-good)' }}>
-              ♥ 栗嘻嘻誇獎：{currentQ.explain}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem' }}>
+              <div className="mascot-avatar-wrap talking" style={{ width: '82px', height: '68px' }}>
+                <div className="mascot-hearts" aria-hidden="true">
+                  <span className="heart-particle h1">♥</span>
+                  <span className="heart-particle h2">♥</span>
+                  <span className="heart-particle h3">♥</span>
+                  <span className="heart-particle h4">♥</span>
+                </div>
+                <img src={mascotHeadHappy} alt="栗嘻嘻開心慶祝" className="mascot-head-img" />
+              </div>
+              <div>
+                <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--status-good)' }}>
+                  🎉 太棒了！{elder.nickname}已完成今日 {DAILY_QUIZ_SIZE} 題大腦活化測驗！
+                </div>
+                <div style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
+                  明天會自動換上全新 {DAILY_QUIZ_SIZE} 題（連續 {QUIZ_CYCLE_DAYS} 天不重複），也可以先體驗下一天題組喔！
+                </div>
+              </div>
             </div>
-            <button type="button" className="btn btn-primary" onClick={handleNextQuestion}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => switchCycleDay((cycleDay + 1) % QUIZ_CYCLE_DAYS)}
+            >
               <RefreshCw size={17} />
-              再玩下一題
+              體驗第 {((cycleDay + 1) % QUIZ_CYCLE_DAYS) + 1} 天題組（8 題）
             </button>
           </div>
-        )}
+        ) : (
+          <>
+            {/* 栗嘻嘻提問氣泡區 */}
+            <div className="quiz-mascot-row">
+              <div className={`mascot-avatar-wrap ${status === 'correct' ? 'talking' : 'floating'}`} style={{ width: '90px', height: '74px' }}>
+                {status === 'correct' && (
+                  <div className="mascot-hearts" aria-hidden="true">
+                    <span className="heart-particle h1">♥</span>
+                    <span className="heart-particle h2">♥</span>
+                    <span className="heart-particle h3">♥</span>
+                    <span className="heart-particle h4">♥</span>
+                  </div>
+                )}
+                <img
+                  src={status === 'correct' ? mascotHeadHappy : mascotHead}
+                  alt="栗嘻嘻出題中"
+                  className="mascot-head-img"
+                />
+              </div>
 
-        {status === 'retry' && (
-          <div
-            style={{
-              marginTop: '0.9rem',
-              padding: '0.85rem 1rem',
-              borderRadius: 'var(--radius-md)',
-              background: 'var(--bg-warning-soft)',
-              border: '1.5px solid var(--status-warning)',
-              fontWeight: 700,
-              color: 'var(--status-warning)',
-            }}
-          >
-            💡 栗嘻嘻小提示：{currentQ.hint}（可以再選一次喔！）
-          </div>
+              <div className="quiz-bubble">
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
+                  <span className="tag">第 {cycleDay + 1} 天 ・ 第 {qIdx + 1} / {dailyQuestions.length} 題</span>
+                  <span className="tag">{currentQ.topic}</span>
+                </div>
+                <div style={{ fontSize: '1.1rem', fontWeight: 800, lineHeight: 1.5 }}>
+                  「{elder.nickname}～{currentQ.question}」
+                </div>
+              </div>
+            </div>
+
+            {/* 大按鈕選項 */}
+            <div style={{ display: 'grid', gap: '0.6rem', marginTop: '1rem' }}>
+              {currentQ.options.map((opt, idx) => {
+                const isPicked = selectedOpt === idx;
+                const isRight = status === 'correct' && idx === currentQ.answerIdx;
+                return (
+                  <button
+                    key={opt}
+                    type="button"
+                    className={`btn ${isRight ? 'btn-primary' : isPicked ? 'btn-warm' : 'btn-secondary'}`}
+                    style={{ minHeight: '52px', justifyContent: 'flex-start', fontSize: '1.02rem', padding: '0.7rem 1.1rem' }}
+                    onClick={() => handleAnswer(idx)}
+                  >
+                    <span className="tag" style={{ marginRight: '0.35rem' }}>{idx + 1}</span>
+                    {opt}
+                    {isRight && <CheckCircle2 size={20} style={{ marginLeft: 'auto' }} />}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* 栗嘻嘻即時回饋 */}
+            {status === 'correct' && (
+              <div
+                style={{
+                  marginTop: '0.9rem',
+                  padding: '0.9rem 1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-accent-soft)',
+                  border: '1.5px solid var(--status-good)',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.65rem',
+                }}
+              >
+                <div style={{ fontWeight: 700, color: 'var(--status-good)' }}>
+                  ♥ 栗嘻嘻誇獎：{currentQ.explain}
+                </div>
+                <button type="button" className="btn btn-primary" onClick={handleNextQuestion}>
+                  <RefreshCw size={17} />
+                  {allDoneToday ? '查看今日完成慶祝' : '再玩下一題'}
+                </button>
+              </div>
+            )}
+
+            {status === 'retry' && (
+              <div
+                style={{
+                  marginTop: '0.9rem',
+                  padding: '0.85rem 1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-warning-soft)',
+                  border: '1.5px solid var(--status-warning)',
+                  fontWeight: 700,
+                  color: 'var(--status-warning)',
+                }}
+              >
+                💡 栗嘻嘻小提示：{currentQ.hint}（可以再選一次喔！）
+              </div>
+            )}
+          </>
         )}
       </section>
 
