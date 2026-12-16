@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { PhoneCall, Volume2, X } from 'lucide-react';
 import mascotHead from '../assets/mascot-head.png';
 import mascotHeadHappy from '../assets/mascot-head-happy.png';
@@ -14,6 +14,37 @@ export default function MascotCompanion({
   onSpeak,
   onOpenEmergency,
 }) {
+  const [happyLoaded, setHappyLoaded] = useState(false);
+
+  // 預先載入笑臉圖片，確保冒愛心切換表情時不會閃爍或短暫消失
+  useEffect(() => {
+    const img = new Image();
+    img.onload = () => setHappyLoaded(true);
+    img.src = mascotHeadHappy;
+    if (img.complete) setHappyLoaded(true);
+  }, []);
+
+  const renderMascotHead = (isHappy, altText) => {
+    const showHappy = Boolean(isHappy && happyLoaded);
+    return (
+      <>
+        <img
+          src={mascotHead}
+          alt={altText}
+          className="mascot-head-layer"
+          style={{ opacity: showHappy ? 0 : 1 }}
+        />
+        <img
+          src={mascotHeadHappy}
+          alt=""
+          aria-hidden="true"
+          className="mascot-head-layer"
+          onLoad={() => setHappyLoaded(true)}
+          style={{ opacity: showHappy ? 1 : 0 }}
+        />
+      </>
+    );
+  };
   return (
     <div className="mascot-dock no-print" aria-live="polite">
       {popup ? (
@@ -123,11 +154,7 @@ export default function MascotCompanion({
                   <span className="heart-particle h4">♥</span>
                 </div>
               )}
-              <img
-                src={popup.showHearts ? mascotHeadHappy : mascotHead}
-                alt="栗嘻嘻公仔大頭"
-                className="mascot-head-img"
-              />
+              {renderMascotHead(popup.showHearts, '栗嘻嘻公仔大頭')}
             </div>
           </div>
         </div>
@@ -148,11 +175,7 @@ export default function MascotCompanion({
                 <span className="heart-particle h4">♥</span>
               </div>
             )}
-            <img
-              src={fabHearts ? mascotHeadHappy : mascotHead}
-              alt="漂浮栗嘻嘻公仔大頭"
-              className="mascot-head-img"
-            />
+            {renderMascotHead(fabHearts, '漂浮栗嘻嘻公仔大頭')}
           </div>
           <span className="mascot-fab-pill">栗嘻嘻</span>
         </button>

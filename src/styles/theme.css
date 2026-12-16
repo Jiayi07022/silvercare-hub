@@ -1361,6 +1361,18 @@ th {
   filter: drop-shadow(0 8px 12px rgba(56, 30, 40, 0.2));
 }
 
+.mascot-head-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 8px 12px rgba(56, 30, 40, 0.2));
+  transition: opacity 0.14s ease;
+  pointer-events: none;
+}
+
 /* 返回最上層浮動按鈕 */
 .back-to-top-btn {
   position: fixed;

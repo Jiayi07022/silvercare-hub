@@ -360,9 +360,17 @@ export default function WellnessView({
                 </div>
               )}
               <img
-                src={status === 'correct' ? mascotHeadHappy : mascotHead}
+                src={mascotHead}
                 alt="栗嘻嘻出題中"
-                className="mascot-head-img"
+                className="mascot-head-layer"
+                style={{ opacity: status === 'correct' ? 0 : 1 }}
+              />
+              <img
+                src={mascotHeadHappy}
+                alt=""
+                aria-hidden="true"
+                className="mascot-head-layer"
+                style={{ opacity: status === 'correct' ? 1 : 0 }}
               />
             </div>
 
