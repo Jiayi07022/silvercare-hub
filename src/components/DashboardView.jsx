@@ -284,14 +284,14 @@ export default function DashboardView({
             </div>
           </button>
 
-          <button type="button" className="senior-big-btn" onClick={() => onNavigate('logs')}>
+          <button type="button" className="senior-big-btn" onClick={() => onNavigate('tools')}>
             <div className="brand-mark" style={{ width: '56px', height: '56px', background: 'var(--brand-secondary)' }}>
-              <ClipboardList size={30} />
+              <CalendarClock size={30} />
             </div>
             <div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>家人留言與心情筆記</div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>忘記東西放哪裡／計時器</div>
               <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                共有 {careLogs.length} 則照護紀錄
+                記憶小本本、倒數計時與大字計算機
               </div>
             </div>
           </button>
@@ -499,9 +499,46 @@ export default function DashboardView({
         </div>
       </section>
 
-      {/* 喝水打卡 + 體感點選／成就徽章 + 近 7 日血壓趨勢與今日用藥 */}
-      {renderWaterCard()}
-      {renderFeelingAndBadges()}
+      {/* 家屬專屬：遠距照護即時監控摘要（取代長輩端互動按鈕，呈現清楚監控指標） */}
+      <section
+        className="card"
+        style={{
+          background: 'var(--bg-page)',
+          borderColor:
+            bpEval?.level === 'danger' || bpEval?.level === 'warning' || adherence.taken < adherence.total
+              ? 'var(--status-warning)'
+              : 'var(--status-good)',
+        }}
+      >
+        <div className="card-header" style={{ marginBottom: '0.6rem' }}>
+          <h2 className="card-title" style={{ fontSize: '1.05rem' }}>
+            <Sparkles size={18} color="var(--brand-primary)" />
+            家屬遠距監控摘要（長輩端即時同步）
+          </h2>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            style={{ minHeight: '34px', padding: '0.2rem 0.7rem', fontSize: '0.82rem' }}
+            onClick={() => onNavigate('logs')}
+          >
+            查看完整交接本
+          </button>
+        </div>
+        <div className="tag-list">
+          <span className="tag">
+            💧 今日喝水：{waterCups} / 8 杯（{waterCups * 250} ml）
+          </span>
+          <span className="tag">
+            😊 長輩回報體感：{todayFeeling || '今日尚未點選'}
+          </span>
+          <span className="tag">
+            💊 待服藥項數：{adherence.total - adherence.taken} 項
+          </span>
+          <span className="tag">
+            🩺 過敏註記：{elder.allergies?.length ? elder.allergies.join('、') : '無過敏紀錄'}
+          </span>
+        </div>
+      </section>
 
       <div className="grid-2">
         {/* 近 7 日血壓趨勢圖 */}

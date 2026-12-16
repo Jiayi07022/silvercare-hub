@@ -46,12 +46,12 @@ import { speakText, stopSpeaking } from './utils/speech';
 const STORAGE_KEY = 'silvercare_hub_state_v2';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home },
-  { id: 'meds', label: '用藥打卡', shortLabel: '用藥', icon: Pill },
-  { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse },
-  { id: 'wellness', label: '飲食與動腦', shortLabel: '動腦', icon: Brain },
-  { id: 'tools', label: '日常小工具', shortLabel: '工具', icon: Wrench },
-  { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList },
+  { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home, seniorVisible: true },
+  { id: 'meds', label: '用藥打卡', shortLabel: '用藥', icon: Pill, seniorVisible: true },
+  { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse, seniorVisible: false },
+  { id: 'wellness', label: '飲食與動腦', shortLabel: '動腦', icon: Brain, seniorVisible: true },
+  { id: 'tools', label: '日常小工具', shortLabel: '工具', icon: Wrench, seniorVisible: true },
+  { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList, seniorVisible: false },
 ];
 
 function defaultRefillDate() {
@@ -878,6 +878,19 @@ export default function App() {
     showToast('已恢復「櫻花粉」預設視覺設定');
   };
 
+  const handleChangeUserRole = (nextRole) => {
+    setUserRole(nextRole);
+    setActiveTab('dashboard');
+    showToast(
+      nextRole === 'senior'
+        ? '已切換為「長輩大字簡易模式」'
+        : '已切換為「家屬遠距照護看板」'
+    );
+  };
+
+  const visibleNavItems =
+    userRole === 'senior' ? NAV_ITEMS.filter((item) => item.seniorVisible) : NAV_ITEMS;
+
   return (
     <div className="app-shell">
       <AccessibilityBar
@@ -891,7 +904,7 @@ export default function App() {
         speechRate={speechRate}
         setSpeechRate={setSpeechRate}
         userRole={userRole}
-        setUserRole={setUserRole}
+        setUserRole={handleChangeUserRole}
         isSpeaking={isSpeaking}
         onToggleSpeakSummary={handleToggleSpeakSummary}
         onOpenVoiceAssistant={() => setShowVoiceAssistant(true)}
@@ -902,6 +915,7 @@ export default function App() {
       <div className="workspace-body">
         {/* 桌機版側邊導覽列 */}
         <aside className="sidebar-nav" aria-label="主功能選單">
+          {userRole === 'caregiver' && (
           <div className="elder-badge-card" style={{ padding: elderCardOpen ? undefined : '0.75rem 0.9rem' }}>
             <button
               type="button"
@@ -995,18 +1009,20 @@ export default function App() {
               </div>
             )}
           </div>
+          )}
 
           <nav className="nav-card">
-            {NAV_ITEMS.map((item) => {
+            {visibleNavItems.map((item) => {
               const Icon = item.icon;
               return (
                 <button
                   key={item.id}
                   type="button"
                   className={`nav-item ${activeTab === item.id ? 'active' : ''}`}
+                  style={userRole === 'senior' ? { minHeight: '56px', fontSize: '1.08rem' } : undefined}
                   onClick={() => setActiveTab(item.id)}
                 >
-                  <Icon size={20} />
+                  <Icon size={userRole === 'senior' ? 24 : 20} />
                   {item.label}
                 </button>
               );
@@ -1156,7 +1172,7 @@ export default function App() {
 
       {/* 手機／平板底部響應式導覽列 */}
       <nav className="mobile-bottom-nav" aria-label="行動版底部導覽">
-        {NAV_ITEMS.map((item) => {
+        {visibleNavItems.map((item) => {
           const Icon = item.icon;
           return (
             <button
