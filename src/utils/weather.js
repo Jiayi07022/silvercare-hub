@@ -1,30 +1,34 @@
 // 即時天氣符號轉換、當日高低氣溫抓取與高齡長輩氣溫穿著提醒
 
-const TAIWAN_CITY_COORDS = [
-  { keywords: ['基隆'], name: '基隆', lat: 25.128, lon: 121.741 },
-  { keywords: ['台北', '臺北'], name: '台北', lat: 25.033, lon: 121.565 },
-  { keywords: ['新北', '板橋', '中和', '永和', '新店', '淡水', '三重'], name: '新北', lat: 25.012, lon: 121.465 },
-  { keywords: ['桃園', '中壢'], name: '桃園', lat: 24.993, lon: 121.301 },
-  { keywords: ['新竹'], name: '新竹', lat: 24.804, lon: 120.971 },
-  { keywords: ['苗栗'], name: '苗栗', lat: 24.56, lon: 120.821 },
-  { keywords: ['台中', '臺中'], name: '台中', lat: 24.147, lon: 120.674 },
-  { keywords: ['彰化'], name: '彰化', lat: 24.051, lon: 120.516 },
-  { keywords: ['南投'], name: '南投', lat: 23.915, lon: 120.686 },
-  { keywords: ['雲林'], name: '雲林', lat: 23.709, lon: 120.431 },
-  { keywords: ['嘉義'], name: '嘉義', lat: 23.48, lon: 120.449 },
-  { keywords: ['台南', '臺南'], name: '台南', lat: 22.999, lon: 120.227 },
-  { keywords: ['高雄'], name: '高雄', lat: 22.627, lon: 120.301 },
-  { keywords: ['屏東'], name: '屏東', lat: 22.676, lon: 120.492 },
-  { keywords: ['宜蘭'], name: '宜蘭', lat: 24.757, lon: 121.753 },
-  { keywords: ['花蓮'], name: '花蓮', lat: 23.987, lon: 121.601 },
-  { keywords: ['台東', '臺東'], name: '台東', lat: 22.758, lon: 121.144 },
+export const TAIWAN_CITIES = [
+  { id: 'taipei', keywords: ['台北', '臺北'], name: '台北市', lat: 25.033, lon: 121.565 },
+  { id: 'new-taipei', keywords: ['新北', '板橋', '中和', '永和', '新店', '淡水', '三重'], name: '新北市', lat: 25.012, lon: 121.465 },
+  { id: 'keelung', keywords: ['基隆'], name: '基隆市', lat: 25.128, lon: 121.741 },
+  { id: 'taoyuan', keywords: ['桃園', '中壢'], name: '桃園市', lat: 24.993, lon: 121.301 },
+  { id: 'hsinchu', keywords: ['新竹'], name: '新竹市', lat: 24.804, lon: 120.971 },
+  { id: 'miaoli', keywords: ['苗栗'], name: '苗栗縣', lat: 24.56, lon: 120.821 },
+  { id: 'taichung', keywords: ['台中', '臺中'], name: '台中市', lat: 24.147, lon: 120.674 },
+  { id: 'changhua', keywords: ['彰化'], name: '彰化縣', lat: 24.051, lon: 120.516 },
+  { id: 'nantou', keywords: ['南投'], name: '南投縣', lat: 23.915, lon: 120.686 },
+  { id: 'yunlin', keywords: ['雲林'], name: '雲林縣', lat: 23.709, lon: 120.431 },
+  { id: 'chiayi', keywords: ['嘉義'], name: '嘉義市', lat: 23.48, lon: 120.449 },
+  { id: 'tainan', keywords: ['台南', '臺南'], name: '台南市', lat: 22.999, lon: 120.227 },
+  { id: 'kaohsiung', keywords: ['高雄'], name: '高雄市', lat: 22.627, lon: 120.301 },
+  { id: 'pingtung', keywords: ['屏東'], name: '屏東縣', lat: 22.676, lon: 120.492 },
+  { id: 'yilan', keywords: ['宜蘭'], name: '宜蘭縣', lat: 24.757, lon: 121.753 },
+  { id: 'hualien', keywords: ['花蓮'], name: '花蓮縣', lat: 23.987, lon: 121.601 },
+  { id: 'taitung', keywords: ['台東', '臺東'], name: '台東縣', lat: 22.758, lon: 121.144 },
 ];
 
+export function getCityById(cityId = 'taipei') {
+  return TAIWAN_CITIES.find((c) => c.id === cityId) || TAIWAN_CITIES[0];
+}
+
 export function resolveCityFromResidence(residence = '') {
-  const matched = TAIWAN_CITY_COORDS.find((c) =>
+  const matched = TAIWAN_CITIES.find((c) =>
     c.keywords.some((k) => String(residence).includes(k))
   );
-  return matched || TAIWAN_CITY_COORDS[1]; // 預設台北
+  return matched || TAIWAN_CITIES[0]; // 預設台北市
 }
 
 export function mapWeatherCode(code) {

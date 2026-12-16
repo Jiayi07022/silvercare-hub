@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
+  ChevronDown,
   Clock,
   Eye,
   HeartHandshake,
+  MapPin,
   Mic,
   Palette,
   PhoneCall,
@@ -16,11 +19,14 @@ import {
   X,
 } from 'lucide-react';
 import {
+  TAIWAN_CITIES,
   fetchDailyWeather,
+  getCityById,
   getClothingAdvice,
   mapWeatherCode,
-  resolveCityFromResidence,
 } from '../utils/weather';
+
+const WEATHER_CITY_STORAGE_KEY = 'silvercare_weather_city_v1';
 
 const THEME_OPTIONS = [
   { id: 'pink-blossom', label: '櫻花粉', dotA: '#d14d7f', dotB: '#fbe7ef' },
@@ -62,8 +68,17 @@ export default function AccessibilityBar({
   onResetAccessibility,
 }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [weatherModalOpen, setWeatherModalOpen] = useState(false);
   const [now, setNow] = useState(() => new Date());
-  const cityInfo = resolveCityFromResidence(elderResidence);
+  const [selectedCityId, setSelectedCityId] = useState(() => {
+    try {
+      return localStorage.getItem(WEATHER_CITY_STORAGE_KEY) || 'taipei';
+    } catch {
+      return 'taipei';
+    }
+  });
+  const cityInfo = getCityById(selectedCityId);
+  const [loadingWeather, setLoadingWeather] = useState(false);
   const [liveWeather, setLiveWeather] = useState({
     temp: null,
     minTemp: null,
@@ -80,8 +95,17 @@ export default function AccessibilityBar({
   }, []);
 
   useEffect(() => {
+    try {
+      localStorage.setItem(WEATHER_CITY_STORAGE_KEY, selectedCityId);
+    } catch {
+      // ignore storage errors
+    }
+  }, [selectedCityId]);
+
+  useEffect(() => {
     let active = true;
     const loadWeather = () => {
+      setLoadingWeather(true);
       fetchDailyWeather({
         lat: cityInfo.lat,
         lon: cityInfo.lon,
@@ -92,6 +116,9 @@ export default function AccessibilityBar({
         })
         .catch(() => {
           // 離線或連線受限時保留先前數值
+        })
+        .finally(() => {
+          if (active) setLoadingWeather(false);
         });
     };
     loadWeather();
@@ -108,14 +135,11 @@ export default function AccessibilityBar({
   const displayCode =
     weatherDemoMode === 'cold' ? 3 : weatherDemoMode === 'hot' ? 0 : liveWeather.code;
   const weatherMeta = mapWeatherCode(displayCode);
-  const dressAdvice = getClothingAdvice(
-    displayTemp,
-    weatherDemoMode === 'auto' ? liveWeather.minTemp : null,
-    weatherDemoMode === 'auto' ? liveWeather.maxTemp : null
-  );
+  const dressAdvice = getClothingAdvice(displayTemp);
 
-  const cycleWeatherPreview = () => {
-    setWeatherDemoMode((prev) => (prev === 'auto' ? 'cold' : prev === 'cold' ? 'hot' : 'auto'));
+  const handleSelectCity = (cityId) => {
+    setSelectedCityId(cityId);
+    setWeatherDemoMode('auto');
   };
 
   const formattedTime = now.toLocaleString('zh-TW', {
@@ -154,17 +178,18 @@ export default function AccessibilityBar({
             <button
               type="button"
               className="env-pill env-weather-btn"
-              onClick={cycleWeatherPreview}
-              title="點擊可試看天冷／炎熱時的穿著提醒切換"
-              aria-label={`目前天氣 ${weatherMeta.label} ${displayTemp} 度，點擊可試看不同溫度穿著提醒`}
+              onClick={() => setWeatherModalOpen(true)}
+              title="點擊可查看並切換台灣各縣市即時氣溫"
+              aria-label={`目前 ${cityInfo.name} ${displayTemp} 度 ${weatherMeta.label}，點擊可選擇各縣市氣溫`}
             >
               <span style={{ fontSize: '1.15rem', lineHeight: 1 }} aria-hidden="true">
                 {weatherMeta.symbol}
               </span>
               <span>
-                {displayTemp}°C {weatherMeta.label}
+                {cityInfo.name} {displayTemp}°C {weatherMeta.label}
                 {weatherDemoMode !== 'auto' ? '（試看）' : ''}
               </span>
+              <ChevronDown size={15} aria-hidden="true" />
             </button>
 
             <div className={`dress-pill dress-${dressAdvice.level}`} role="status">
@@ -368,6 +393,144 @@ export default function AccessibilityBar({
           </aside>
         </div>
       )}
+
+      {/* 各縣市即時氣溫查詢與設定彈窗 */}
+      {weatherModalOpen &&
+        createPortal(
+          <div
+            className="modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="weather-city-modal-title"
+            style={{ zIndex: 3100 }}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setWeatherModalOpen(false);
+            }}
+          >
+            <div className="modal-panel" style={{ maxWidth: '560px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.85rem' }}>
+                <h2
+                  id="weather-city-modal-title"
+                  style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.45rem', color: 'var(--brand-primary)' }}
+                >
+                  <MapPin size={22} />
+                  選擇縣市查看即時氣溫
+                </h2>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setWeatherModalOpen(false)}
+                  aria-label="關閉縣市氣溫視窗"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              {/* 目前選定縣市即時氣溫預覽 */}
+              <div
+                style={{
+                  padding: '0.95rem 1.1rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-page)',
+                  border: '2px solid var(--brand-primary)',
+                  marginBottom: '1rem',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                  <span style={{ fontSize: '2rem', lineHeight: 1 }} aria-hidden="true">
+                    {weatherMeta.symbol}
+                  </span>
+                  <div>
+                    <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>
+                      {cityInfo.name} {loadingWeather ? '更新中...' : `${displayTemp}°C ${weatherMeta.label}`}
+                      {weatherDemoMode !== 'auto' ? '（試看模式）' : ''}
+                    </div>
+                    <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginTop: '0.15rem' }}>
+                      {dressAdvice.icon} {dressAdvice.shortText}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 台灣各縣市選單 */}
+              <div style={{ fontSize: '0.9rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>
+                點選縣市即可即時查詢並設為上方顯示城市（預設台北市）：
+              </div>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+                  gap: '0.45rem',
+                  marginBottom: '1rem',
+                }}
+              >
+                {TAIWAN_CITIES.map((city) => {
+                  const isActive = city.id === selectedCityId && weatherDemoMode === 'auto';
+                  return (
+                    <button
+                      key={city.id}
+                      type="button"
+                      className={`btn ${isActive ? 'btn-primary' : 'btn-secondary'}`}
+                      style={{ minHeight: '42px', padding: '0.35rem 0.5rem', fontSize: '0.9rem', justifyContent: 'center' }}
+                      onClick={() => handleSelectCity(city.id)}
+                    >
+                      {city.name}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* 報告示範用：試看天冷／炎熱穿著提醒 */}
+              <div
+                style={{
+                  paddingTop: '0.75rem',
+                  borderTop: '1px solid var(--border-color)',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.5rem',
+                }}
+              >
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                  <button
+                    type="button"
+                    className={`btn ${weatherDemoMode === 'auto' ? 'btn-primary' : 'btn-secondary'}`}
+                    style={{ minHeight: '34px', padding: '0.2rem 0.65rem', fontSize: '0.82rem' }}
+                    onClick={() => setWeatherDemoMode('auto')}
+                  >
+                    即時氣溫
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn ${weatherDemoMode === 'cold' ? 'btn-primary' : 'btn-secondary'}`}
+                    style={{ minHeight: '34px', padding: '0.2rem 0.65rem', fontSize: '0.82rem' }}
+                    onClick={() => setWeatherDemoMode('cold')}
+                  >
+                    試看天冷 13°C
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn ${weatherDemoMode === 'hot' ? 'btn-primary' : 'btn-secondary'}`}
+                    style={{ minHeight: '34px', padding: '0.2rem 0.65rem', fontSize: '0.82rem' }}
+                    onClick={() => setWeatherDemoMode('hot')}
+                  >
+                    試看炎熱 32°C
+                  </button>
+                </div>
+                <button type="button" className="btn btn-primary" onClick={() => setWeatherModalOpen(false)}>
+                  完成
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </>
   );
 }
