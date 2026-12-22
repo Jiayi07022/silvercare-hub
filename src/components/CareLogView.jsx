@@ -208,19 +208,19 @@ export default function CareLogView({
           </h2>
           <ul style={{ margin: 0, paddingLeft: '1.2rem', display: 'grid', gap: '0.5rem', fontSize: '0.92rem' }}>
             <li>
-              <strong>雙角色適應介面：</strong>一鍵切換「長輩簡易大按鈕模式」與「家屬全方位照護看板」。
+              <strong>雙角色專屬介面：</strong>「長輩模式」精簡為 4 大特大按鈕、防誤刪設計；「家屬看板」提供 KPI、血壓趨勢圖與多長輩檔案管理。
             </li>
             <li>
-              <strong>高齡視覺無障礙 (WCAG AA/AAA)：</strong>支援四段全域字體放大（16px / 18px / 20px / 24px）、色覺輔助與高對比模式、最小 44px 觸控目標。
+              <strong>多長輩獨立分倉管理：</strong>支援新增／編輯／刪除多位守護對象與專屬家屬，所有用藥、血壓、喝水與日誌完全獨立不混雜。
             </li>
             <li>
-              <strong>語音播報輔助 (Web Speech API)：</strong>支援台灣國語自動朗讀今日用藥與健康數值，照顧老花眼長輩。
+              <strong>高齡視覺與語音無障礙：</strong>4 色主題＋高對比＋3 種色盲輔助＋16–24px 字級；支援語音辨識關鍵字找東西與純文字過濾朗讀。
             </li>
             <li>
-              <strong>醫病溝通閉環：</strong>自動依血壓／血糖指標分類提醒，並支援一鍵列印就醫報表與匯出 CSV。
+              <strong>自動化照護閉環：</strong>服藥打卡與血壓量測自動同步至家屬交接本，並支援每日自訂時間自動重置用藥打卡、一鍵列印報表與匯出 CSV／JSON。
             </li>
             <li>
-              <strong>響應式 RWD 與資料持久化：</strong>桌機側邊欄、手機底部拇指導覽列，資料自動儲存於瀏覽器 <code>localStorage</code>。
+              <strong>響應式 RWD 與 PWA 體驗：</strong>支援手機加入主畫面圖示、台灣 17 縣市即時氣溫與穿著提醒、資料自動儲存於 <code>localStorage</code>。
             </li>
           </ul>
         </section>
@@ -281,28 +281,28 @@ export default function CareLogView({
                 <tbody>
                   <tr>
                     <td>老花、低視力與色覺退化</td>
-                    <td>側拉無障礙設定（4 色、高對比、3 種色盲輔助、16–24px）</td>
-                    <td>CSS Custom Properties + 符號前綴 + WCAG 觸控目標</td>
+                    <td>側拉無障礙設定（4 色、高對比、3 種色盲輔助、16–24px）＋長輩／家屬雙模式分流</td>
+                    <td>CSS Custom Properties + 符號前綴 + PWA 主畫面支援</td>
                   </tr>
                   <tr>
                     <td>長輩不會打字、怕填錯血壓</td>
-                    <td>生理合理範圍攔截彈窗＋語音輸入填血壓＋雙向語音播報</td>
-                    <td>Web Speech API（語音合成＋語音辨識＋語速調整）</td>
+                    <td>生理合理範圍攔截彈窗＋語音輸入填血壓＋全站語音關鍵字搜尋＋純文字過濾朗讀</td>
+                    <td>Web Speech API（語音辨識＋語音合成＋過濾符號不唸）</td>
                   </tr>
                   <tr>
-                    <td>慢性病藥多、易吃錯或重複用藥</td>
-                    <td>下拉自動帶入藥丸外觀／用途、固定 mg/顆、劑量與衝突偵測</td>
-                    <td>臨床劑量範圍檢查、交互作用／過敏比對、慢箋倒數、藥袋照</td>
+                    <td>慢性病藥多、隔日誤判已服藥</td>
+                    <td>下拉帶入藥丸外觀／用途、固定 mg/顆、劑量與過敏衝突偵測、每日規定時間自動重置打卡</td>
+                    <td>臨床劑量範圍檢查、過敏頂部驚嘆號提醒、慢箋倒數、藥袋照</td>
                   </tr>
                   <tr>
-                    <td>不知道飲食禁忌與缺乏動腦互動</td>
-                    <td>銀髮慢性病飲食紅綠燈＋栗嘻嘻每日動腦小測驗</td>
-                    <td>食物／藥物交互作用標示、語音出題與正向愛心回饋</td>
+                    <td>缺乏動腦互動與飲食禁忌概念</td>
+                    <td>栗嘻嘻 24 題不重複動腦測驗（答對 3 秒自動換題＋全螢幕模式）＋銀髮飲食紅綠燈</td>
+                    <td>React Portal 全螢幕專注答題、笑臉愛心即時正向回饋</td>
                   </tr>
                   <tr>
-                    <td>日常記憶忘記、回診漏問醫師</td>
-                    <td>栗嘻嘻漂浮伴隨＋計時器／記憶本／大字計算機／看診問題清單</td>
-                    <td>SVG 趨勢圖表、就醫列印樣式、CSV/JSON 匯出匯入</td>
+                    <td>多位長輩資料混雜與跨成員交接</td>
+                    <td>多長輩獨立分倉（新增／編輯／刪除）＋血壓／服藥自動上傳交接本＋17 縣市即時氣溫穿搭</td>
+                    <td>Open-Meteo 即時氣象 API、SVG 趨勢圖、CSV/JSON 備份與列印</td>
                   </tr>
                 </tbody>
               </table>

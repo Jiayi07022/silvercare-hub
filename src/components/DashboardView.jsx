@@ -325,70 +325,29 @@ export default function DashboardView({
               <Phone size={22} color="var(--brand-primary)" />
               一鍵打給「{elder.nickname}」的家人（常用聯絡電話）
             </h2>
-            {onAddFamilyContact && (
-              <button
-                type="button"
-                className="btn btn-primary"
-                style={{ minHeight: '38px', padding: '0.35rem 0.85rem', fontSize: '0.88rem' }}
-                onClick={() => setShowAddFamily((prev) => !prev)}
-              >
-                <UserPlus size={18} />
-                {showAddFamily ? '收起表單' : '新增家人'}
-              </button>
-            )}
           </div>
-
-          {showAddFamily && onAddFamilyContact && (
-            <AddFamilyForm
-              onAddFamily={(contact) => {
-                onAddFamilyContact(contact);
-                setShowAddFamily(false);
-              }}
-              onCancel={() => setShowAddFamily(false)}
-            />
-          )}
 
           {elder.emergencyContacts.length === 0 ? (
             <div style={{ padding: '0.9rem', borderRadius: 'var(--radius-sm)', border: '1px dashed var(--border-color)', color: 'var(--text-muted)', textAlign: 'center' }}>
-              此守護對象尚未新增家人聯絡人，請點擊右上角「新增家人」建立。
+              尚未設定常用家人電話，請由家屬在「家屬看板」或「緊急 SOS」中新增。
             </div>
           ) : (
             <div className="grid-3">
               {elder.emergencyContacts.map((contact) => (
-                <div
+                <a
                   key={contact.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.45rem',
-                  }}
+                  href={`tel:${contact.phone.replace(/-/g, '')}`}
+                  className="btn btn-secondary"
+                  style={{ minHeight: '62px', justifyContent: 'flex-start', padding: '0.8rem 1.05rem' }}
                 >
-                  <a
-                    href={`tel:${contact.phone.replace(/-/g, '')}`}
-                    className="btn btn-secondary"
-                    style={{ minHeight: '56px', justifyContent: 'flex-start', padding: '0.75rem 1rem', flex: 1 }}
-                  >
-                    <Phone size={20} color="var(--brand-primary)" />
-                    <div style={{ textAlign: 'left' }}>
-                      <div style={{ fontWeight: 800 }}>{contact.name}</div>
-                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                        {contact.relation} ・ {contact.phone}
-                      </div>
+                  <Phone size={22} color="var(--brand-primary)" />
+                  <div style={{ textAlign: 'left' }}>
+                    <div style={{ fontWeight: 800, fontSize: '1.05rem' }}>{contact.name}</div>
+                    <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)' }}>
+                      {contact.relation} ・ {contact.phone}
                     </div>
-                  </a>
-                  {onDeleteFamilyContact && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ minHeight: '56px', padding: '0 0.65rem' }}
-                      onClick={() => onDeleteFamilyContact(contact.id)}
-                      aria-label={`移除 ${contact.name}`}
-                      title="移除此聯絡人"
-                    >
-                      <Trash2 size={17} />
-                    </button>
-                  )}
-                </div>
+                  </div>
+                </a>
               ))}
             </div>
           )}

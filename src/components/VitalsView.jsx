@@ -205,7 +205,13 @@ export default function VitalsView({
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => exportVitalsToCsv(vitals, elder.name)}
+              onClick={() => {
+                if (!vitals || vitals.length === 0) {
+                  if (onNotify) onNotify('目前尚無量測紀錄可匯出喔！');
+                  return;
+                }
+                exportVitalsToCsv(vitals, elder.name);
+              }}
             >
               <Download size={18} />
               匯出 CSV 紀錄
