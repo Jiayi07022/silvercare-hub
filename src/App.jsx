@@ -915,7 +915,6 @@ export default function App() {
       <div className="workspace-body">
         {/* 桌機版側邊導覽列 */}
         <aside className="sidebar-nav" aria-label="主功能選單">
-          {userRole === 'caregiver' && (
           <div className="elder-badge-card" style={{ padding: elderCardOpen ? undefined : '0.75rem 0.9rem' }}>
             <button
               type="button"
@@ -984,32 +983,33 @@ export default function App() {
                   ))}
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.7rem' }}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
-                    onClick={() => setElderModalMode('edit')}
-                    aria-label="編輯目前守護對象"
-                  >
-                    <Pencil size={14} />
-                    編輯
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
-                    onClick={() => setElderModalMode('add')}
-                    aria-label="新增守護對象"
-                  >
-                    <Plus size={15} />
-                    新增
-                  </button>
-                </div>
+                {userRole === 'caregiver' && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.7rem' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
+                      onClick={() => setElderModalMode('edit')}
+                      aria-label="編輯目前守護對象"
+                    >
+                      <Pencil size={14} />
+                      編輯
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
+                      onClick={() => setElderModalMode('add')}
+                      aria-label="新增守護對象"
+                    >
+                      <Plus size={15} />
+                      新增
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
-          )}
 
           <nav className="nav-card">
             {visibleNavItems.map((item) => {

@@ -191,8 +191,25 @@ export default function DashboardView({
         {/* 長輩模式：溫暖簡潔問候與大按鈕語音播報 */}
         <section className="senior-hero">
           <div>
-            <div style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--brand-primary)' }}>
-              {new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.55rem', fontSize: '0.92rem', fontWeight: 700, color: 'var(--brand-primary)' }}>
+              <span>
+                {new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' })}
+              </span>
+              {elders.length > 1 && onSelectElder && (
+                <select
+                  aria-label="切換長輩"
+                  className="select"
+                  style={{ width: 'auto', minHeight: '34px', padding: '0.15rem 0.6rem', fontSize: '0.86rem', fontWeight: 700 }}
+                  value={activeElderId}
+                  onChange={(e) => onSelectElder(e.target.value)}
+                >
+                  {elders.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      切換長輩：{item.name}（{item.nickname}）
+                    </option>
+                  ))}
+                </select>
+              )}
             </div>
             <h1 style={{ margin: '0.25rem 0', fontSize: '1.75rem', fontWeight: 800 }}>
               {elder.nickname}，{greeting}！
