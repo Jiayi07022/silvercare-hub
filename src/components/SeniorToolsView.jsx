@@ -1,8 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   BookmarkCheck,
-  Calculator,
-  Delete,
   Pause,
   Play,
   Plus,
@@ -81,46 +79,10 @@ export default function SeniorToolsView({
     return !q || m.item.toLowerCase().includes(q) || m.place.toLowerCase().includes(q);
   });
 
-  // 3. 長輩特大字計算機
-  const [calcExpr, setCalcExpr] = useState('0');
-
-  const handleCalcPress = (token) => {
-    if (token === 'C') {
-      setCalcExpr('0');
-      return;
-    }
-    if (token === 'DEL') {
-      setCalcExpr((prev) => (prev.length <= 1 ? '0' : prev.slice(0, -1)));
-      return;
-    }
-    if (token === '=') {
-      try {
-        const sanitized = calcExpr.replace(/×/g, '*').replace(/÷/g, '/');
-        if (!/^[0-9+\-*/.\s]+$/.test(sanitized)) return;
-        const result = Function(`"use strict"; return (${sanitized})`)();
-        if (Number.isFinite(result)) {
-          setCalcExpr(String(Number(result.toFixed(4))));
-        }
-      } catch {
-        setCalcExpr('算式錯誤');
-      }
-      return;
-    }
-    setCalcExpr((prev) => {
-      if (prev === '0' || prev === '算式錯誤') {
-        return ['+', '-', '×', '÷'].includes(token) ? `0${token}` : token;
-      }
-      return prev + token;
-    });
-  };
-
-  const CALC_KEYS = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '-', '0', '.', '=', '+'];
-
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      <div className="grid-2">
-        {/* 1. 一鍵倒數計時器 */}
-        <section className="card">
+      {/* 1. 一鍵倒數計時器 */}
+      <section className="card">
           <h1 className="card-title" style={{ marginBottom: '0.85rem' }}>
             <Timer size={24} color="var(--brand-primary)" />
             靜坐／熱敷／眼藥水計時器
@@ -182,54 +144,7 @@ export default function SeniorToolsView({
           </div>
         </section>
 
-        {/* 2. 長輩特大字計算機 */}
-        <section className="card">
-          <h2 className="card-title" style={{ marginBottom: '0.85rem' }}>
-            <Calculator size={24} color="var(--brand-secondary)" />
-            長輩特大字計算機
-          </h2>
-          <div
-            style={{
-              background: 'var(--bg-page)',
-              border: '2px solid var(--border-strong)',
-              borderRadius: 'var(--radius-sm)',
-              padding: '0.85rem 1rem',
-              textAlign: 'right',
-              fontSize: '1.85rem',
-              fontWeight: 800,
-              marginBottom: '0.65rem',
-              overflowX: 'auto',
-            }}
-            aria-live="polite"
-          >
-            {calcExpr}
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.45rem', marginBottom: '0.45rem' }}>
-            <button type="button" className="btn btn-secondary" onClick={() => handleCalcPress('C')}>
-              全部清除 (C)
-            </button>
-            <button type="button" className="btn btn-secondary" onClick={() => handleCalcPress('DEL')}>
-              <Delete size={18} />
-              退格一字
-            </button>
-          </div>
-          <div className="calc-grid">
-            {CALC_KEYS.map((key) => (
-              <button
-                key={key}
-                type="button"
-                className={`btn ${key === '=' ? 'btn-primary' : ['+', '-', '×', '÷'].includes(key) ? 'btn-warm' : 'btn-secondary'}`}
-                style={{ minHeight: '52px', fontSize: '1.25rem' }}
-                onClick={() => handleCalcPress(key)}
-              >
-                {key}
-              </button>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* 3. 東西放哪裡？記憶備忘小本本 */}
+      {/* 2. 東西放哪裡？記憶備忘小本本 */}
       <section className="card">
         <div className="card-header">
           <h2 className="card-title">

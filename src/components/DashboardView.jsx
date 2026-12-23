@@ -308,7 +308,7 @@ export default function DashboardView({
             <div>
               <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>忘記東西放哪裡／計時器</div>
               <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                記憶小本本、倒數計時與大字計算機
+                記憶小本本與靜坐／熱敷倒數計時器
               </div>
             </div>
           </button>
@@ -596,9 +596,9 @@ export default function DashboardView({
               </div>
             )}
             <div style={{ padding: '0.75rem', borderRadius: 'var(--radius-sm)', background: 'var(--bg-page)', border: '1px solid var(--border-color)' }}>
-              <div style={{ fontWeight: 700 }}>⏰ 計時器 ・ 🔖 記憶小本本 ・ 🧮 大字計算機</div>
+              <div style={{ fontWeight: 700 }}>⏰ 靜坐／熱敷計時器 ・ 🔖 記憶小本本</div>
               <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                量血壓前靜坐倒數、查詢眼鏡／健保卡位置與買菜算帳都可直接開啟使用。
+                量血壓前靜坐倒數、查詢眼鏡／健保卡位置都可直接開啟使用。
               </div>
             </div>
           </div>
