@@ -51,13 +51,14 @@ export default function VitalsView({
   const [isListening, setIsListening] = useState(false);
   const [voiceHint, setVoiceHint] = useState('');
   const [newQuestion, setNewQuestion] = useState('');
+  const lastWeightEntry = [...vitals].reverse().find((v) => v.weight !== null && v.weight !== undefined && v.weight !== '');
   const [form, setForm] = useState({
     systolic: '130',
     diastolic: '80',
     pulse: '72',
     glucose: '105',
     glucoseType: '空腹',
-    weight: '55.8',
+    weight: lastWeightEntry ? String(lastWeightEntry.weight) : '',
     mood: '精神不錯',
   });
 

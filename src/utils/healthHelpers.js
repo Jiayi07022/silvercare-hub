@@ -375,17 +375,59 @@ export function checkMedicationConflicts(newMed, existingMeds = [], elder = null
     }
   }
 
-  // 3. 檢查長輩過敏史
+  // 3. 檢查長輩過敏史（支援盤尼西林、阿斯匹靈／伯基、消炎止痛藥與任何自訂過敏詞彙）
   if (elder?.allergies?.length) {
-    const hasPenicillinAllergy = elder.allergies.some((a) => a.toLowerCase().includes('penicillin') || a.includes('盤尼西林'));
-    if (
-      hasPenicillinAllergy &&
-      matchKeywords(newMed?.name, ['盤尼西林', 'penicillin', 'amoxicillin', '安莫西林', 'augmentin'])
-    ) {
+    const ALLERGY_GROUPS = [
+      {
+        label: '盤尼西林類抗生素',
+        allergyKeys: ['盤尼西林', 'penicillin', '安莫西林', 'amoxicillin'],
+        drugKeys: ['盤尼西林', 'penicillin', 'amoxicillin', '安莫西林', 'augmentin'],
+      },
+      {
+        label: '阿斯匹靈（Aspirin／伯基）',
+        allergyKeys: ['阿斯匹靈', 'aspirin', '伯基', 'bokey', '水楊酸'],
+        drugKeys: ['阿斯匹靈', 'aspirin', '伯基', 'bokey'],
+      },
+      {
+        label: '非類固醇消炎止痛藥 (NSAIDs)',
+        allergyKeys: ['nsaid', '布洛芬', 'ibuprofen', '止痛消炎', '普拿疼以外消炎藥'],
+        drugKeys: ['ibuprofen', '布洛芬', 'diclofenac', 'naproxen', 'celebrex', '希樂葆'],
+      },
+      {
+        label: '磺胺類藥物',
+        allergyKeys: ['磺胺', 'sulfa', 'sulfamethoxazole'],
+        drugKeys: ['磺胺', 'sulfa', 'baktar', '撲菌特'],
+      },
+    ];
+
+    const matchedReasons = [];
+    for (const group of ALLERGY_GROUPS) {
+      const hasAllergy = elder.allergies.some((a) => matchKeywords(a, group.allergyKeys));
+      if (hasAllergy && matchKeywords(newMed?.name, group.drugKeys)) {
+        matchedReasons.push(group.label);
+      }
+    }
+
+    // 通用比對：個案自訂的任何過敏原名稱直接出現在藥品名稱中（僅在上方分類未命中時補充，避免重複文字）
+    if (matchedReasons.length === 0) {
+      for (const rawAllergy of elder.allergies) {
+        const tokens = String(rawAllergy || '')
+          .split(/[\s()（）,，、/]+/)
+          .map((t) => t.trim())
+          .filter((t) => t.length >= 2);
+        if (tokens.some((tok) => matchKeywords(newMed?.name, [tok]))) {
+          if (!matchedReasons.includes(rawAllergy)) {
+            matchedReasons.push(rawAllergy);
+          }
+        }
+      }
+    }
+
+    if (matchedReasons.length > 0) {
       items.push({
         severity: 'danger',
         title: '過敏史衝突警訊！',
-        detail: '長輩檔案註記對盤尼西林類抗生素過敏，請勿使用此類藥物！',
+        detail: `個案檔案註記對「${matchedReasons.join('、')}」過敏，請勿使用此藥並立即告知醫師／藥師！`,
       });
     }
   }

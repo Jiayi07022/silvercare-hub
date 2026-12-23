@@ -46,12 +46,12 @@ import { speakText, stopSpeaking } from './utils/speech';
 const STORAGE_KEY = 'silvercare_hub_state_v2';
 
 const NAV_ITEMS = [
-  { id: 'dashboard', label: '今日守護', shortLabel: '首頁', icon: Home, seniorVisible: true },
-  { id: 'meds', label: '用藥打卡', shortLabel: '用藥', icon: Pill, seniorVisible: true },
-  { id: 'vitals', label: '健康趨勢', shortLabel: '量測', icon: HeartPulse, seniorVisible: false },
-  { id: 'wellness', label: '飲食與動腦', shortLabel: '動腦', icon: Brain, seniorVisible: true },
-  { id: 'tools', label: '日常小工具', shortLabel: '工具', icon: Wrench, seniorVisible: true },
-  { id: 'logs', label: '照護交接', shortLabel: '日誌', icon: ClipboardList, seniorVisible: false },
+  { id: 'dashboard', label: '今日守護', seniorLabel: '今日守護', shortLabel: '首頁', icon: Home, seniorVisible: true },
+  { id: 'meds', label: '用藥打卡', seniorLabel: '吃藥打卡', shortLabel: '用藥', icon: Pill, seniorVisible: true },
+  { id: 'vitals', label: '健康趨勢', seniorLabel: '量血壓', shortLabel: '量測', icon: HeartPulse, seniorVisible: true },
+  { id: 'wellness', label: '飲食與動腦', seniorLabel: '飲食與動腦', shortLabel: '動腦', icon: Brain, seniorVisible: true },
+  { id: 'tools', label: '日常小工具', seniorLabel: '日常小工具', shortLabel: '工具', icon: Wrench, seniorVisible: true },
+  { id: 'logs', label: '照護交接', seniorLabel: '照護交接', shortLabel: '日誌', icon: ClipboardList, seniorVisible: false },
 ];
 
 function defaultRefillDate() {
@@ -679,6 +679,22 @@ export default function App() {
     setElders((prev) =>
       prev.map((e) => (e.id === updatedFields.id ? { ...e, ...updatedFields } : e))
     );
+    if (updatedFields.primaryHospital) {
+      setElderDataMap((prev) => {
+        const entry = prev[updatedFields.id];
+        if (!entry) return prev;
+        return {
+          ...prev,
+          [updatedFields.id]: {
+            ...entry,
+            refillInfo: {
+              ...(entry.refillInfo || { nextDate: defaultRefillDate(), remainingCount: 3 }),
+              hospital: updatedFields.primaryHospital,
+            },
+          },
+        };
+      });
+    }
     triggerFabHearts();
     showToast(`已更新個案「${updatedFields.name}」的檔案 ♥`);
   };
@@ -1023,7 +1039,7 @@ export default function App() {
                   onClick={() => setActiveTab(item.id)}
                 >
                   <Icon size={userRole === 'senior' ? 24 : 20} />
-                  {item.label}
+                  {userRole === 'senior' ? item.seniorLabel || item.label : item.label}
                 </button>
               );
             })}
