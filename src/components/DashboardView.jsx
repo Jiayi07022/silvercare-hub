@@ -380,10 +380,10 @@ export default function DashboardView({
         <div>
           <div style={{ fontSize: '0.86rem', color: 'var(--brand-primary)', fontWeight: 700, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.45rem' }}>
             <Sparkles size={16} />
-            <span>家屬遠距照護總覽 ・ 守護對象：</span>
+            <span>家屬遠距照護總覽 ・ 個案：</span>
             {elders.length > 1 && onSelectElder ? (
               <select
-                aria-label="切換守護對象"
+                aria-label="切換個案"
                 className="select"
                 style={{ width: 'auto', minHeight: '32px', padding: '0.15rem 0.6rem', fontSize: '0.85rem', fontWeight: 700 }}
                 value={activeElderId}
@@ -413,7 +413,7 @@ export default function DashboardView({
           {onOpenAddElder && (
             <button type="button" className="btn btn-secondary" onClick={onOpenAddElder}>
               <ShieldPlus size={18} />
-              新增守護對象
+              新增個案
             </button>
           )}
           <button type="button" className="btn btn-secondary" onClick={speakDailyBrief}>
@@ -664,7 +664,7 @@ export default function DashboardView({
 
         {elder.emergencyContacts.length === 0 ? (
           <div style={{ padding: '0.9rem', borderRadius: 'var(--radius-sm)', border: '1px dashed var(--border-color)', color: 'var(--text-muted)', textAlign: 'center' }}>
-            此守護對象尚未新增家人聯絡人，請點擊右上角「新增家人」建立。
+            此個案尚未新增家人聯絡人，請點擊右上角「新增家人」建立。
           </div>
         ) : (
           <div className="grid-3">

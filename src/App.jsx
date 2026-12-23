@@ -680,7 +680,7 @@ export default function App() {
       prev.map((e) => (e.id === updatedFields.id ? { ...e, ...updatedFields } : e))
     );
     triggerFabHearts();
-    showToast(`已更新守護對象「${updatedFields.name}」的檔案 ♥`);
+    showToast(`已更新個案「${updatedFields.name}」的檔案 ♥`);
   };
 
   const handleDeleteElder = (elderId) => {
@@ -696,7 +696,7 @@ export default function App() {
       setActiveElderId(remaining[0].id);
     }
     setMascotPopup(null);
-    showToast('已刪除該位守護對象檔案');
+    showToast('已刪除該位個案檔案');
   };
 
   const handleSelectElder = (id) => {
@@ -704,7 +704,7 @@ export default function App() {
     setMascotPopup(null);
     const found = elders.find((e) => e.id === id);
     if (found) {
-      showToast(`已切換守護對象：${found.name}`);
+      showToast(`已切換個案：${found.name}`);
     }
   };
 
@@ -939,7 +939,7 @@ export default function App() {
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', minWidth: 0 }}>
                 <ShieldCheck size={20} style={{ flexShrink: 0 }} />
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {elderCardOpen ? '守護對象檔案' : `守護對象：${activeElder.name}`}
+                  {elderCardOpen ? '個案檔案' : `個案：${activeElder.name}`}
                 </span>
               </span>
               {elderCardOpen ? (
@@ -954,7 +954,7 @@ export default function App() {
                 {elders.length > 1 && (
                   <div style={{ marginBottom: '0.55rem' }}>
                     <select
-                      aria-label="切換守護對象"
+                      aria-label="切換個案"
                       className="select"
                       style={{ minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.84rem', fontWeight: 700 }}
                       value={activeElder.id}
@@ -990,7 +990,7 @@ export default function App() {
                       className="btn btn-secondary"
                       style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
                       onClick={() => setElderModalMode('edit')}
-                      aria-label="編輯目前守護對象"
+                      aria-label="編輯目前個案"
                     >
                       <Pencil size={14} />
                       編輯
@@ -1000,7 +1000,7 @@ export default function App() {
                       className="btn btn-primary"
                       style={{ flex: 1, minHeight: '34px', padding: '0.2rem 0.5rem', fontSize: '0.8rem', gap: '0.25rem' }}
                       onClick={() => setElderModalMode('add')}
-                      aria-label="新增守護對象"
+                      aria-label="新增個案"
                     >
                       <Plus size={15} />
                       新增

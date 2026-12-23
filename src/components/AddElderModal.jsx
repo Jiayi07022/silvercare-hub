@@ -31,7 +31,7 @@ export default function AddElderModal({
     e.preventDefault();
     const trimmedName = form.name.trim();
     if (!trimmedName) {
-      setErrorMsg('請填寫守護對象姓名喔！');
+      setErrorMsg('請填寫個案姓名喔！');
       return;
     }
 
@@ -102,7 +102,7 @@ export default function AddElderModal({
             style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--brand-primary)' }}
           >
             {isEdit ? <Pencil size={22} /> : <ShieldPlus size={24} />}
-            {isEdit ? `編輯守護對象：${initialElder.name}` : '新增守護對象檔案'}
+            {isEdit ? `編輯個案：${initialElder.name}` : '新增個案檔案'}
           </h2>
           <button type="button" className="btn btn-secondary" onClick={onClose} aria-label="關閉視窗">
             <X size={20} />
@@ -112,7 +112,7 @@ export default function AddElderModal({
         <p style={{ margin: '0 0 1rem', fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
           {isEdit
             ? '修改基本資料、慢性病史或過敏藥物後，會立即同步至用藥頁驚嘆號提醒與緊急醫療卡。'
-            : '可為家中多位長輩建立獨立檔案，新增後可隨時於左側選單或首頁切換守護對象。'}
+            : '可為家中多位長輩建立獨立檔案，新增後可隨時於左側選單或首頁切換個案。'}
         </p>
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
@@ -245,7 +245,7 @@ export default function AddElderModal({
               </div>
 
               <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                ※ 每位守護對象的用藥、血壓血糖、喝水、記憶本、家人與照護日誌皆完全獨立分開儲存。
+                ※ 每位個案的用藥、血壓血糖、喝水、記憶本、家人與照護日誌皆完全獨立分開儲存。
               </div>
             </>
           )}
@@ -316,7 +316,7 @@ export default function AddElderModal({
                 onClick={() => setConfirmDelete(true)}
               >
                 <Trash2 size={16} />
-                刪除此守護對象
+                刪除此個案
               </button>
             )}
             <div style={{ display: 'flex', gap: '0.6rem', marginLeft: 'auto' }}>
@@ -325,7 +325,7 @@ export default function AddElderModal({
               </button>
               <button type="submit" className="btn btn-primary">
                 {isEdit ? <Pencil size={17} /> : <ShieldPlus size={18} />}
-                {isEdit ? '儲存檔案修改' : '儲存並切換為此守護對象'}
+                {isEdit ? '儲存檔案修改' : '儲存並切換為此個案'}
               </button>
             </div>
           </div>
