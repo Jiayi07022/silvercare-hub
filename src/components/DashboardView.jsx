@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Activity,
   CalendarClock,
@@ -21,6 +21,7 @@ import {
   evaluateBloodPressure,
   evaluateGlucose,
   getMedAdherence,
+  getMedicationTimingStatus,
 } from '../utils/healthHelpers';
 import VitalsChart from './VitalsChart';
 import PillGraphic from './PillGraphic';
@@ -58,7 +59,15 @@ export default function DashboardView({
   onSpeakText,
 }) {
   const [showAddFamily, setShowAddFamily] = useState(false);
+  const [nowTick, setNowTick] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const adherence = getMedAdherence(medications);
+  const overdueMedCount = medications.filter((m) => getMedicationTimingStatus(m, nowTick).state === 'overdue').length;
   const latestVital = vitals[vitals.length - 1];
   const bpEval = latestVital ? evaluateBloodPressure(latestVital.systolic, latestVital.diastolic) : null;
   const glucoseEval = latestVital ? evaluateGlucose(latestVital.glucose, latestVital.glucoseType) : null;
@@ -532,6 +541,11 @@ export default function DashboardView({
           <span className="tag">
             待服藥：{adherence.total - adherence.taken} 項
           </span>
+          {overdueMedCount > 0 && (
+            <span className="status-badge status-danger">
+              已逾時未服：{overdueMedCount} 項
+            </span>
+          )}
           <span className="tag">
             過敏註記：{elder.allergies?.length ? elder.allergies.join('、') : '無已知過敏史'}
           </span>
@@ -574,29 +588,45 @@ export default function DashboardView({
             {medications.length === 0 ? (
               <p style={{ margin: 0, color: 'var(--text-muted)' }}>此個案尚未建立用藥清單，請點擊右上角「管理藥單」新增。</p>
             ) : (
-              medications.map((med) => (
-              <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`} style={{ padding: '0.75rem 0.9rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                  <PillGraphic name={med.name} appearance={med.pillAppearance} size={44} />
-                  <div>
-                    <div style={{ fontWeight: 700 }}>
-                      {med.slotLabel}（{med.time}）｜{med.name}
+              medications.map((med) => {
+                const timing = getMedicationTimingStatus(med, nowTick);
+                const isOverdue = timing.state === 'overdue';
+                return (
+                  <div
+                    key={med.id}
+                    className={`med-item ${med.takenToday ? 'taken' : ''}`}
+                    style={{
+                      padding: '0.75rem 0.9rem',
+                      ...(isOverdue
+                        ? { borderColor: 'var(--status-danger)', background: 'var(--bg-danger-soft)' }
+                        : {}),
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <PillGraphic name={med.name} appearance={med.pillAppearance} size={44} />
+                      <div>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.4rem', fontWeight: 700 }}>
+                          <span>{med.slotLabel}（{med.time}）｜{med.name}</span>
+                          <span className={`status-badge ${timing.badgeClass}`} style={{ fontSize: '0.74rem', padding: '0.15rem 0.5rem' }}>
+                            {timing.label}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>
+                          {med.dosage} ・ {med.takenToday ? `已於 ${med.takenAt} 服用` : '尚未服用'}
+                        </div>
+                      </div>
                     </div>
-                    <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-                      {med.dosage} ・ {med.takenToday ? `已於 ${med.takenAt} 服用` : '尚未服用'}
-                    </div>
+                    <button
+                      type="button"
+                      className={`btn ${med.takenToday ? 'btn-secondary' : 'btn-primary'}`}
+                      style={{ minHeight: '38px', padding: '0.35rem 0.85rem', fontSize: '0.86rem' }}
+                      onClick={() => onToggleMed(med.id)}
+                    >
+                      {med.takenToday ? '已服藥 ✓' : '標記服藥'}
+                    </button>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  className={`btn ${med.takenToday ? 'btn-secondary' : 'btn-primary'}`}
-                  style={{ minHeight: '38px', padding: '0.35rem 0.85rem', fontSize: '0.86rem' }}
-                  onClick={() => onToggleMed(med.id)}
-                >
-                  {med.takenToday ? '已服藥 ✓' : '標記服藥'}
-                </button>
-              </div>
-              ))
+                );
+              })
             )}
           </div>
         </section>

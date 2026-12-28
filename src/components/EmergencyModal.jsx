@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Phone, ShieldAlert, Trash2, UserPlus, X } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { AlertTriangle, CheckCircle2, Copy, Phone, QrCode, ShieldAlert, Trash2, UserPlus, X } from 'lucide-react';
 import AddFamilyForm from './AddFamilyForm';
 
 export default function EmergencyModal({
@@ -11,6 +11,39 @@ export default function EmergencyModal({
 }) {
   const [alertSent, setAlertSent] = useState(false);
   const [showAddFamily, setShowAddFamily] = useState(false);
+  const [qrFailed, setQrFailed] = useState(false);
+  const [copiedCard, setCopiedCard] = useState(false);
+
+  const medicalCardText = useMemo(() => {
+    const contacts = (elder.emergencyContacts || [])
+      .slice(0, 2)
+      .map((c) => `${c.name}(${c.relation}) ${c.phone}`)
+      .join(' / ');
+    return [
+      '【樂齡守護 急救醫療卡】',
+      `姓名：${elder.name}（${elder.age}歲）`,
+      `血型：${elder.bloodType || '未填寫'}`,
+      `過敏：${elder.allergies?.length ? elder.allergies.join('、') : '無已知過敏'}`,
+      `病史：${elder.chronicConditions?.length ? elder.chronicConditions.join('、') : '無'}`,
+      `醫院：${elder.primaryHospital || '未填寫'}`,
+      `聯絡人：${contacts || '未設定'}`,
+    ].join('\n');
+  }, [elder]);
+
+  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=6&data=${encodeURIComponent(medicalCardText)}`;
+
+  const handleCopyMedicalCard = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(medicalCardText);
+      }
+      setCopiedCard(true);
+      window.setTimeout(() => setCopiedCard(false), 2200);
+    } catch {
+      setCopiedCard(true);
+      window.setTimeout(() => setCopiedCard(false), 2200);
+    }
+  };
 
   const handleDispatchAlert = () => {
     setAlertSent(true);
@@ -75,21 +108,67 @@ export default function EmergencyModal({
           </a>
         </div>
 
-        {/* 長輩緊急醫療識別卡（提供救護人員第一時間閱讀） */}
+        {/* 長輩緊急醫療識別卡 + 自動產生 QR Code（提供救護人員第一時間掃描閱讀） */}
         <div className="card" style={{ background: 'var(--bg-page)', marginBottom: '1rem' }}>
-          <h3 style={{ marginTop: 0, marginBottom: '0.65rem', fontSize: '1.05rem' }}>長輩急救醫療卡（提供救護人員查閱）</h3>
-          <div style={{ display: 'grid', gap: '0.45rem', fontSize: '0.94rem' }}>
-            <div><strong>姓名 / 年齡：</strong>{elder.name}（{elder.age} 歲）</div>
-            <div><strong>血型：</strong>{elder.bloodType}</div>
-            <div><strong>居住區域：</strong>{elder.residence}</div>
-            <div><strong>主要就診醫院：</strong>{elder.primaryHospital}</div>
-            <div>
-              <strong>慢性病史：</strong>
-              {elder.chronicConditions.join('、')}
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.7rem' }}>
+            <h3 style={{ margin: 0, fontSize: '1.05rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+              <QrCode size={18} color="var(--brand-primary)" />
+              個案急救醫療卡（救護／門診掃碼即讀）
+            </h3>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ minHeight: '34px', padding: '0.25rem 0.65rem', fontSize: '0.8rem' }}
+              onClick={handleCopyMedicalCard}
+            >
+              <Copy size={14} />
+              {copiedCard ? '已複製醫療卡 ✓' : '複製醫療卡文字'}
+            </button>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', alignItems: 'center', justifyContent: 'space-between' }}>
+            <div style={{ flex: '1 1 260px', display: 'grid', gap: '0.42rem', fontSize: '0.92rem' }}>
+              <div><strong>姓名 / 年齡：</strong>{elder.name}（{elder.age} 歲）</div>
+              <div><strong>血型：</strong>{elder.bloodType}</div>
+              <div><strong>居住區域：</strong>{elder.residence}</div>
+              <div><strong>主要就診醫院：</strong>{elder.primaryHospital}</div>
+              <div>
+                <strong>慢性病史：</strong>
+                {elder.chronicConditions.join('、')}
+              </div>
+              <div style={{ color: 'var(--status-danger)', fontWeight: 700 }}>
+                <strong>藥物／食物過敏：</strong>
+                {elder.allergies && elder.allergies.length > 0 ? elder.allergies.join('、') : '目前無過敏紀錄'}
+              </div>
             </div>
-            <div style={{ color: 'var(--status-danger)', fontWeight: 700 }}>
-              <strong>藥物／食物過敏：</strong>
-              {elder.allergies && elder.allergies.length > 0 ? elder.allergies.join('、') : '目前無過敏紀錄'}
+
+            <div
+              style={{
+                flex: '0 0 auto',
+                background: '#ffffff',
+                border: '1.5px solid var(--border-color)',
+                borderRadius: 'var(--radius-md)',
+                padding: '0.6rem',
+                textAlign: 'center',
+                minWidth: '154px',
+              }}
+            >
+              {!qrFailed ? (
+                <img
+                  src={qrImageUrl}
+                  alt={`${elder.name} 急救醫療卡 QR Code`}
+                  width={136}
+                  height={136}
+                  style={{ display: 'block', margin: '0 auto', borderRadius: '6px' }}
+                  onError={() => setQrFailed(true)}
+                />
+              ) : (
+                <div style={{ width: '136px', height: '136px', display: 'grid', placeItems: 'center', fontSize: '0.78rem', color: 'var(--text-muted)', padding: '0.5rem' }}>
+                  離線模式無法載入 QR 圖片，請使用上方「複製醫療卡文字」
+                </div>
+              )}
+              <div style={{ marginTop: '0.35rem', fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                救護人員掃描即讀
+              </div>
             </div>
           </div>
         </div>

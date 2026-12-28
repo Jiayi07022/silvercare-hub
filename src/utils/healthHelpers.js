@@ -443,6 +443,67 @@ export function checkMedicationConflicts(newMed, existingMeds = [], elder = null
 }
 
 /**
+ * 計算單筆藥物的即時服藥時效狀態（已服／已逾時未服／正值服藥時間／倒數提醒）
+ */
+export function getMedicationTimingStatus(med, now = new Date()) {
+  if (!med) {
+    return { state: 'upcoming', badgeClass: 'status-caution', label: '待服藥', overdueMin: 0 };
+  }
+  if (med.takenToday) {
+    return {
+      state: 'taken',
+      badgeClass: 'status-good',
+      label: med.takenAt ? `已於 ${med.takenAt} 服用` : '今日已服用',
+      overdueMin: 0,
+    };
+  }
+  const match = String(med.time || '').match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) {
+    return { state: 'upcoming', badgeClass: 'status-caution', label: '待服藥', overdueMin: 0 };
+  }
+  const scheduledMin = Number(match[1]) * 60 + Number(match[2]);
+  const currentMin = now.getHours() * 60 + now.getMinutes();
+  const diffMin = currentMin - scheduledMin;
+
+  const formatDuration = (mins) => {
+    const abs = Math.max(1, Math.round(Math.abs(mins)));
+    const h = Math.floor(abs / 60);
+    const m = abs % 60;
+    if (h > 0 && m > 0) return `${h} 小時 ${m} 分`;
+    if (h > 0) return `${h} 小時`;
+    return `${m} 分鐘`;
+  };
+
+  if (diffMin > 15) {
+    return {
+      state: 'overdue',
+      badgeClass: 'status-danger',
+      label: `已逾時未服（逾 ${formatDuration(diffMin)}）`,
+      overdueMin: diffMin,
+    };
+  }
+  if (diffMin >= -30) {
+    return {
+      state: 'due',
+      badgeClass: 'status-warning',
+      label:
+        diffMin > 0
+          ? `正值服藥時間（已過 ${diffMin} 分）`
+          : diffMin === 0
+            ? '正值服藥時間'
+            : `即將服藥（${Math.abs(diffMin)} 分後）`,
+      overdueMin: 0,
+    };
+  }
+  return {
+    state: 'upcoming',
+    badgeClass: 'status-caution',
+    label: `還有 ${formatDuration(diffMin)}`,
+    overdueMin: 0,
+  };
+}
+
+/**
  * 掃描整份目前藥單的劑量與交互作用狀態
  */
 export function scanMedicationListSafety(medications = [], elder = null) {

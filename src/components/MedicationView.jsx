@@ -21,6 +21,7 @@ import {
   checkMedicationConflicts,
   evaluateMedicationDosage,
   getMedAdherence,
+  getMedicationTimingStatus,
   scanMedicationListSafety,
 } from '../utils/healthHelpers';
 import PillGraphic, { PILL_STYLE_OPTIONS, inferPillAppearance } from './PillGraphic';
@@ -100,6 +101,12 @@ export default function MedicationView({
   const [showForm, setShowForm] = useState(false);
   const addFormRef = useRef(null);
   const [selectedPresetId, setSelectedPresetId] = useState('');
+  const [nowTick, setNowTick] = useState(() => new Date());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowTick(new Date()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (showForm && addFormRef.current) {
@@ -464,6 +471,36 @@ export default function MedicationView({
           </div>
         )}
 
+        {/* 用藥逾時紅燈警訊列 */}
+        {(() => {
+          const overdueMeds = medications.filter((m) => getMedicationTimingStatus(m, nowTick).state === 'overdue');
+          if (overdueMeds.length === 0) return null;
+          return (
+            <div
+              style={{
+                marginTop: '0.85rem',
+                padding: '0.75rem 0.95rem',
+                borderRadius: 'var(--radius-sm)',
+                background: 'var(--bg-danger-soft)',
+                border: '1.5px solid var(--status-danger)',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.5rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--status-danger)', fontWeight: 800, fontSize: '0.9rem' }}>
+                <AlertCircle size={18} style={{ flexShrink: 0 }} />
+                <span>
+                  目前有 {overdueMeds.length} 項藥物已逾時未服：{overdueMeds.map((m) => `${m.name}（${m.time}）`).join('、')}
+                </span>
+              </div>
+              <span className="status-badge status-danger">逾時紅燈提醒</span>
+            </div>
+          );
+        })()}
+
         {/* 即時用藥安全與交互作用掃描列 */}
         <div
           style={{
@@ -794,8 +831,18 @@ export default function MedicationView({
                     ? { dosageMg: med.dosageMg, dosageCount: med.dosageCount }
                     : med.dosage
                 );
+                const timing = getMedicationTimingStatus(med, nowTick);
+                const isOverdue = timing.state === 'overdue';
                 return (
-                  <div key={med.id} className={`med-item ${med.takenToday ? 'taken' : ''}`}>
+                  <div
+                    key={med.id}
+                    className={`med-item ${med.takenToday ? 'taken' : ''}`}
+                    style={
+                      isOverdue
+                        ? { borderColor: 'var(--status-danger)', background: 'var(--bg-danger-soft)' }
+                        : undefined
+                    }
+                  >
                     <div style={{ flex: '1 1 260px', display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
                       {med.photoDataUrl ? (
                         <button
@@ -824,6 +871,9 @@ export default function MedicationView({
                           <strong style={{ fontSize: '1.1rem' }}>{med.name}</strong>
                           <span className="tag">{med.dosage}</span>
                           <span className="tag">建議 {med.time}</span>
+                          <span className={`status-badge ${timing.badgeClass}`}>
+                            {timing.label}
+                          </span>
                           <span className={`status-badge status-${doseEval.level}`} title={doseEval.message}>
                             {doseEval.label}
                           </span>
