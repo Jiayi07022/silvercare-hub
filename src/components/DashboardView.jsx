@@ -72,9 +72,9 @@ export default function DashboardView({
   ];
 
   const achievements = [
-    { id: 'a-med', icon: '💊', title: '按時服藥達人', unlocked: adherence.percent >= 100, hint: `${adherence.taken}/${adherence.total} 項` },
+    { id: 'a-med', icon: '💊', title: '按時服藥達人', unlocked: adherence.total > 0 && adherence.percent >= 100, hint: `${adherence.taken}/${adherence.total} 項` },
     { id: 'a-water', icon: '💧', title: '喝水達標王', unlocked: waterCups >= 8, hint: `${waterCups}/8 杯` },
-    { id: 'a-brain', icon: '🧠', title: '天天動腦達人', unlocked: brainCorrectCount >= 3, hint: `已答對 ${brainCorrectCount} 題` },
+    { id: 'a-feel', icon: '😊', title: '每日體感回報', unlocked: Boolean(todayFeeling), hint: todayFeeling || '尚未點選' },
     { id: 'a-bp', icon: '❤️', title: '穩定血壓守護', unlocked: bpEval?.level === 'good', hint: bpEval?.label || '待量測' },
   ];
 
@@ -294,9 +294,9 @@ export default function DashboardView({
               <MapPin size={30} />
             </div>
             <div>
-              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>飲食紅綠燈與動腦</div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 800 }}>飲食紅綠燈</div>
               <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-                栗嘻嘻測驗已答對 {brainCorrectCount} 題
+                查詢服藥禁忌與安心食物
               </div>
             </div>
           </button>
@@ -465,12 +465,12 @@ export default function DashboardView({
 
         <div className="kpi-card">
           <div className="kpi-label">
-            <span>栗嘻嘻動腦測驗</span>
-            <CalendarClock size={18} color="#7c3aed" />
+            <span>今日喝水進度</span>
+            <Droplets size={18} color="#2563eb" />
           </div>
-          <div className="kpi-value">{brainCorrectCount} 題</div>
+          <div className="kpi-value">{waterCups} / 8 杯</div>
           <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-            每日動腦活化記憶力
+            已飲用 {waterCups * 250} ml 溫開水
           </div>
         </div>
       </section>
