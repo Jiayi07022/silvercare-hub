@@ -186,6 +186,30 @@ export default function VitalsView({
 
   const chartData = vitals.slice(-rangeDays);
 
+  // 近 7 次臨床統計摘要（平均血壓、平均脈搏、平均血糖、血壓達標率）
+  const recent7 = vitals.slice(-7);
+  const avg7Sys = recent7.length
+    ? Math.round(recent7.reduce((s, r) => s + r.systolic, 0) / recent7.length)
+    : null;
+  const avg7Dia = recent7.length
+    ? Math.round(recent7.reduce((s, r) => s + r.diastolic, 0) / recent7.length)
+    : null;
+  const avg7Pulse = recent7.length
+    ? Math.round(recent7.reduce((s, r) => s + r.pulse, 0) / recent7.length)
+    : null;
+  const avg7Glucose = recent7.length
+    ? Math.round(recent7.reduce((s, r) => s + r.glucose, 0) / recent7.length)
+    : null;
+  const bpTargetRate = recent7.length
+    ? Math.round(
+        (recent7.filter(
+          (r) => r.systolic < 140 && r.diastolic < 90 && r.systolic >= 90 && r.diastolic >= 60
+        ).length /
+          recent7.length) *
+          100
+      )
+    : null;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {modalErrors && (
@@ -195,6 +219,29 @@ export default function VitalsView({
           onSpeak={onSpeakText}
         />
       )}
+      {/* 列印專用：正式醫療門診就醫摘要表頭（一般瀏覽隱藏，列印／存 PDF 自動呈現） */}
+      <section
+        className="card print-only"
+        style={{ borderWidth: '2px', borderColor: '#1f1720', marginBottom: '1rem' }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: '2px solid #1f1720', paddingBottom: '0.5rem', marginBottom: '0.65rem' }}>
+          <strong style={{ fontSize: '1.25rem' }}>樂齡守護 SilverCare Hub｜居家血壓與血糖就醫趨勢報表</strong>
+          <span style={{ fontSize: '0.86rem' }}>產出日期：{new Date().toLocaleDateString('zh-TW')}</span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.35rem 1rem', fontSize: '0.9rem' }}>
+          <div><strong>個案姓名：</strong>{elder.name}（{elder.age} 歲 ・ 血型 {elder.bloodType}）</div>
+          <div><strong>主要就診醫院：</strong>{elder.primaryHospital}</div>
+          <div><strong>慢性病史：</strong>{(elder.chronicConditions || []).join('、')}</div>
+          <div><strong>過敏警訊：</strong>{elder.allergies?.length ? elder.allergies.join('、') : '無已知過敏史'}</div>
+          {recent7.length > 0 && (
+            <div style={{ gridColumn: '1 / -1', marginTop: '0.25rem' }}>
+              <strong>近 {recent7.length} 次平均數值：</strong>
+              血壓 {avg7Sys}/{avg7Dia} mmHg（達標率 {bpTargetRate}%）・脈搏 {avg7Pulse} 次/分・血糖 {avg7Glucose} mg/dL
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* 標題與列印/匯出報表工具 */}
       <section className="card">
         <div className="card-header" style={{ marginBottom: '0.6rem' }}>
@@ -488,7 +535,35 @@ export default function VitalsView({
             </div>
           </div>
         </div>
+        {recent7.length > 0 && (
+          <div className="clinical-stat-strip" aria-label="近 7 次臨床統計摘要">
+            <div className="clinical-stat-box">
+              <div className="clinical-stat-label">近 {recent7.length} 次平均血壓</div>
+              <div className="clinical-stat-val">
+                {avg7Sys} / {avg7Dia} mmHg
+              </div>
+            </div>
+            <div className="clinical-stat-box">
+              <div className="clinical-stat-label">血壓達標率（&lt;140/90）</div>
+              <div className="clinical-stat-val" style={{ color: bpTargetRate >= 70 ? 'var(--status-good)' : 'var(--status-warning)' }}>
+                {bpTargetRate}%
+              </div>
+            </div>
+            <div className="clinical-stat-box">
+              <div className="clinical-stat-label">近 {recent7.length} 次平均脈搏</div>
+              <div className="clinical-stat-val">{avg7Pulse} 次/分</div>
+            </div>
+            <div className="clinical-stat-box">
+              <div className="clinical-stat-label">近 {recent7.length} 次平均血糖</div>
+              <div className="clinical-stat-val">{avg7Glucose} mg/dL</div>
+            </div>
+          </div>
+        )}
         <VitalsChart data={chartData} mode={chartMode} />
+        <div className="clinical-guideline-note">
+          <strong>臨床判讀標準依據（台灣高血壓學會／衛福部國健署居家照護指引）：</strong>
+          血壓正常區間為 90–139 / 60–89 mmHg，達 140/90 mmHg 以上標示「血壓過高」；空腹血糖正常 &lt;100 mg/dL、略高 100–125 mg/dL、≥126 mg/dL 標示「過高」，飯後 2 小時 ≥180 mg/dL 標示「過高」，&lt;70 mg/dL 標示「低血糖」。
+        </div>
       </section>
 
       {/* 歷史紀錄表格 */}
