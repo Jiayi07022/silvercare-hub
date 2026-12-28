@@ -214,7 +214,7 @@ export default function CareLogView({
               <strong>多長輩獨立分倉管理：</strong>支援新增／編輯／刪除多位個案與專屬家屬，所有用藥、血壓、喝水與日誌完全獨立不混雜。
             </li>
             <li>
-              <strong>高齡視覺與語音無障礙：</strong>4 色主題＋高對比＋3 種色盲輔助＋16–24px 字級；支援語音辨識關鍵字找東西與純文字過濾朗讀。
+              <strong>高齡視覺與語音無障礙：</strong>4 色主題＋高對比＋3 種色盲輔助＋14–20px 字級；支援語音辨識關鍵字找東西與純文字過濾朗讀。
             </li>
             <li>
               <strong>自動化照護閉環：</strong>服藥打卡與血壓量測自動同步至家屬交接本，並支援每日自訂時間自動重置用藥打卡、一鍵列印報表與匯出 CSV／JSON。
@@ -281,7 +281,7 @@ export default function CareLogView({
                 <tbody>
                   <tr>
                     <td>老花、低視力與色覺退化</td>
-                    <td>側拉無障礙設定（4 色、高對比、3 種色盲輔助、16–24px）＋長輩／家屬雙模式分流</td>
+                    <td>側拉無障礙設定（4 色、高對比、3 種色盲輔助、14–20px）＋長輩／家屬雙模式分流</td>
                     <td>CSS Custom Properties + 符號前綴 + PWA 主畫面支援</td>
                   </tr>
                   <tr>

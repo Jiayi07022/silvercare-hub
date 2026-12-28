@@ -165,17 +165,17 @@ html.cvd-mono {
   filter: grayscale(100%) contrast(1.08);
 }
 
-/* 四段字體大小放大（對應 16px / 18px / 20px / 24px） */
+/* 四段字體大小放大（對應 14px / 16px / 18px / 20px） */
 html.font-large {
-  --font-scale: 1.125;
+  --font-scale: 1.143;
 }
 
 html.font-xlarge {
-  --font-scale: 1.25;
+  --font-scale: 1.286;
 }
 
 html.font-xxlarge {
-  --font-scale: 1.5;
+  --font-scale: 1.429;
 }
 
 * {
@@ -183,7 +183,7 @@ html.font-xxlarge {
 }
 
 html {
-  font-size: calc(16px * var(--font-scale));
+  font-size: calc(14px * var(--font-scale));
   scroll-behavior: smooth;
 }
 
