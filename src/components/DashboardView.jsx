@@ -16,7 +16,12 @@ import {
   UserPlus,
   Volume2,
 } from 'lucide-react';
-import { evaluateBloodPressure, evaluateGlucose, getMedAdherence } from '../utils/healthHelpers';
+import {
+  computeClinicalRiskSummary,
+  evaluateBloodPressure,
+  evaluateGlucose,
+  getMedAdherence,
+} from '../utils/healthHelpers';
 import VitalsChart from './VitalsChart';
 import PillGraphic from './PillGraphic';
 import AddFamilyForm from './AddFamilyForm';
@@ -57,6 +62,7 @@ export default function DashboardView({
   const latestVital = vitals[vitals.length - 1];
   const bpEval = latestVital ? evaluateBloodPressure(latestVital.systolic, latestVital.diastolic) : null;
   const glucoseEval = latestVital ? evaluateGlucose(latestVital.glucose, latestVital.glucoseType) : null;
+  const riskSummary = computeClinicalRiskSummary({ vitals, medications, elder });
   const nextMed = medications.find((m) => !m.takenToday);
   const upcomingSchedules = schedules.filter((s) => !s.completed).slice(0, 3);
   const nextClinic = schedules.find((s) => !s.completed && s.category === '醫療回診');
@@ -475,21 +481,27 @@ export default function DashboardView({
         </div>
       </section>
 
-      {/* 家屬專屬：遠距照護即時監控摘要（取代長輩端互動按鈕，呈現清楚監控指標） */}
+      {/* 家屬／照護團隊專屬：臨床風險分級與遠距監控面板（RPM Clinical Triage） */}
       <section
         className="card"
         style={{
           background: 'var(--bg-page)',
           borderColor:
-            bpEval?.level === 'danger' || bpEval?.level === 'warning' || adherence.taken < adherence.total
-              ? 'var(--status-warning)'
-              : 'var(--status-good)',
+            riskSummary.level === 'danger'
+              ? 'var(--status-danger)'
+              : riskSummary.level === 'warning'
+                ? 'var(--status-warning)'
+                : 'var(--status-good)',
+          borderLeftWidth: '4px',
         }}
       >
-        <div className="card-header" style={{ marginBottom: '0.6rem' }}>
-          <h2 className="card-title" style={{ fontSize: '1.05rem' }}>
-            <Sparkles size={18} color="var(--brand-primary)" />
-            家屬遠距監控摘要（長輩端即時同步）
+        <div className="card-header" style={{ marginBottom: '0.55rem' }}>
+          <h2 className="card-title" style={{ fontSize: '1.04rem' }}>
+            <Activity size={18} color="var(--brand-primary)" />
+            遠距照護臨床風險分級（RPM Triage）
+            <span className={`status-badge status-${riskSummary.level}`}>
+              {riskSummary.label}
+            </span>
           </h2>
           <button
             type="button"
@@ -497,23 +509,39 @@ export default function DashboardView({
             style={{ minHeight: '34px', padding: '0.2rem 0.7rem', fontSize: '0.82rem' }}
             onClick={() => onNavigate('logs')}
           >
-            查看完整交接本
+            查看 SBAR 交接本
           </button>
         </div>
+
+        <p style={{ margin: '0 0 0.65rem', fontSize: '0.88rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+          臨床建議處置：{riskSummary.action}
+        </p>
+
         <div className="tag-list">
+          {riskSummary.pulsePressure !== null && (
+            <span className="tag">
+              脈壓差 PP：{riskSummary.pulsePressure} mmHg{riskSummary.pulsePressure >= 60 ? '（偏寬留意）' : '（正常）'}
+            </span>
+          )}
+          {riskSummary.map !== null && (
+            <span className="tag">平均動脈壓 MAP：{riskSummary.map} mmHg</span>
+          )}
           <span className="tag">
-            💧 今日喝水：{waterCups} / 8 杯（{waterCups * 250} ml）
+            長輩回報體感：{todayFeeling || '今日尚未點選'}
           </span>
           <span className="tag">
-            😊 長輩回報體感：{todayFeeling || '今日尚未點選'}
+            待服藥：{adherence.total - adherence.taken} 項
           </span>
           <span className="tag">
-            💊 待服藥項數：{adherence.total - adherence.taken} 項
-          </span>
-          <span className="tag">
-            🩺 過敏註記：{elder.allergies?.length ? elder.allergies.join('、') : '無過敏紀錄'}
+            過敏註記：{elder.allergies?.length ? elder.allergies.join('、') : '無已知過敏史'}
           </span>
         </div>
+
+        {riskSummary.triggers.length > 0 && (
+          <div style={{ marginTop: '0.55rem', fontSize: '0.83rem', color: riskSummary.level === 'danger' ? 'var(--status-danger)' : 'var(--status-warning)', fontWeight: 700 }}>
+            觸發警戒指標：{riskSummary.triggers.join(' ｜ ')}
+          </div>
+        )}
       </section>
 
       <div className="grid-2">

@@ -18,6 +18,7 @@ import {
   VITAL_LIMITS,
   evaluateBloodPressure,
   evaluateGlucose,
+  exportFhirR4Bundle,
   exportVitalsToCsv,
   validateVitalForm,
 } from '../utils/healthHelpers';
@@ -254,6 +255,17 @@ export default function VitalsView({
               type="button"
               className="btn btn-secondary"
               onClick={() => {
+                exportFhirR4Bundle({ elder, vitals });
+                if (onNotify) onNotify('已匯出符合 HL7 FHIR R4（TW Core / LOINC）標準之 JSON 醫療交換檔！');
+              }}
+            >
+              <Download size={18} />
+              匯出 HL7 FHIR R4
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => {
                 if (!vitals || vitals.length === 0) {
                   if (onNotify) onNotify('目前尚無量測紀錄可匯出喔！');
                   return;
@@ -473,6 +485,9 @@ export default function VitalsView({
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
                     <strong>血壓：{latest.systolic}/{latest.diastolic} mmHg（脈搏 {latest.pulse}）</strong>
                     <span className={`status-badge status-${bpEval.level}`}>{bpEval.label}</span>
+                  </div>
+                  <div style={{ fontSize: '0.84rem', color: 'var(--brand-primary)', fontWeight: 700, marginBottom: '0.25rem' }}>
+                    血流動力學指標：脈壓差 PP {latest.systolic - latest.diastolic} mmHg ｜ 平均動脈壓 MAP {Math.round(latest.diastolic + (latest.systolic - latest.diastolic) / 3)} mmHg
                   </div>
                   <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>{bpEval.advice}</div>
                 </div>

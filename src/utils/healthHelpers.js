@@ -606,3 +606,282 @@ export function buildFamilyLineSummary({ elder, medications, vitals, logs, sched
     .filter(Boolean)
     .join('\n');
 }
+
+/**
+ * 臨床風險分級與血流動力學指標計算（脈壓差 PP、平均動脈壓 MAP、RPM 風險分層）
+ * - 脈壓差 PP = SBP - DBP（正常 30–50 mmHg；>=60 mmHg 提示銀髮動脈硬化風險）
+ * - 平均動脈壓 MAP = DBP + (SBP - DBP) / 3（正常 70–100 mmHg）
+ */
+export function computeClinicalRiskSummary({ vitals = [], medications = [], elder = null }) {
+  const latest = vitals[vitals.length - 1] || null;
+  const adherence = getMedAdherence(medications);
+  const safetyIssues = scanMedicationListSafety(medications, elder);
+
+  const pulsePressure = latest ? latest.systolic - latest.diastolic : null;
+  const map = latest ? Math.round(latest.diastolic + (latest.systolic - latest.diastolic) / 3) : null;
+
+  let score = 0;
+  const triggers = [];
+
+  if (latest) {
+    const bp = evaluateBloodPressure(latest.systolic, latest.diastolic);
+    const gl = evaluateGlucose(latest.glucose, latest.glucoseType);
+
+    if (bp.level === 'danger') {
+      score += 3;
+      triggers.push(`血壓重度過高（${latest.systolic}/${latest.diastolic} mmHg）`);
+    } else if (bp.level === 'warning') {
+      score += 2;
+      triggers.push(`${bp.label}（${latest.systolic}/${latest.diastolic} mmHg）`);
+    }
+
+    if (pulsePressure !== null && pulsePressure >= 60) {
+      score += 1;
+      triggers.push(`脈壓差偏寬（${pulsePressure} mmHg，留意動脈硬化風險）`);
+    }
+
+    if (gl.level === 'danger') {
+      score += 3;
+      triggers.push(`${gl.label}（${latest.glucose} mg/dL）`);
+    } else if (gl.level === 'warning') {
+      score += 2;
+      triggers.push(`${gl.label}（${latest.glucose} mg/dL）`);
+    }
+
+    if (latest.pulse >= 105 || latest.pulse <= 52) {
+      score += 1;
+      triggers.push(`脈搏異常（${latest.pulse} 次/分）`);
+    }
+  }
+
+  if (safetyIssues.some((i) => i.severity === 'danger')) {
+    score += 3;
+    triggers.push('存在高風險用藥衝突／過敏警訊');
+  } else if (safetyIssues.length > 0) {
+    score += 1;
+    triggers.push(`有 ${safetyIssues.length} 項用藥安全提醒`);
+  }
+
+  if (adherence.total > 0 && adherence.percent < 50) {
+    score += 1;
+    triggers.push(`今日服藥達成率偏低（${adherence.percent}%）`);
+  }
+
+  let level = 'good';
+  let label = '低風險（穩定追蹤）';
+  let action = '維持規律量測與按時服藥，持續遠距觀察即可。';
+
+  if (score >= 4) {
+    level = 'danger';
+    label = '高風險（建議醫療介入）';
+    action = '建議立即靜坐複測，並聯繫主要照護家屬或回診由專科醫師評估處置。';
+  } else if (score >= 2) {
+    level = 'warning';
+    label = '中風險（加強追蹤）';
+    action = '建議確認當日服藥狀況、增加早晚血壓監測頻率，並於回診時提供趨勢報表。';
+  }
+
+  return {
+    score,
+    level,
+    label,
+    action,
+    triggers,
+    pulsePressure,
+    map,
+    adherence,
+  };
+}
+
+/**
+ * 產出國際醫療交接標準 SBAR 格式（Situation / Background / Assessment / Recommendation）
+ */
+export function buildSbarHandover({ elder, medications = [], vitals = [], logs = [] }) {
+  const latest = vitals[vitals.length - 1] || null;
+  const risk = computeClinicalRiskSummary({ vitals, medications, elder });
+  const pendingMeds = medications.filter((m) => !m.takenToday).map((m) => `${m.slotLabel} ${m.name}`);
+
+  return [
+    `【SBAR 臨床照護交接單｜${elder.name}（${elder.age} 歲）】`,
+    `產出時間：${new Date().toLocaleString('zh-TW', { hour12: false })}`,
+    '',
+    `[S｜現況 Situation]`,
+    latest
+      ? `最新生命徵象（${latest.label} ${latest.time}）：BP ${latest.systolic}/${latest.diastolic} mmHg（PP ${risk.pulsePressure} / MAP ${risk.map} mmHg）、HR ${latest.pulse} bpm、${latest.glucoseType}血糖 ${latest.glucose} mg/dL。`
+      : '尚無最新生命徵象量測紀錄。',
+    `今日服藥順從性：${risk.adherence.taken}/${risk.adherence.total} 項（${risk.adherence.percent}%）${
+      pendingMeds.length > 0 ? `；待服：${pendingMeds.join('、')}` : '；全數完成'
+    }。`,
+    '',
+    `[B｜背景 Background]`,
+    `慢性病史：${(elder.chronicConditions || []).join('、') || '無紀錄'}`,
+    `過敏史：${(elder.allergies || []).join('、') || '無已知過敏史'}`,
+    `主要就診醫院：${elder.primaryHospital || '未設定'}`,
+    '',
+    `[A｜評估 Assessment]`,
+    `臨床風險分級：${risk.label}（風險積分 ${risk.score}）`,
+    risk.triggers.length > 0 ? `主要觸發指標：${risk.triggers.join('；')}` : '目前各項監測指標皆位於目標控制區間。',
+    logs[0] ? `近期照護觀察（${logs[0].author}）：${logs[0].note}` : '',
+    '',
+    `[R｜建議 Recommendation]`,
+    risk.action,
+  ]
+    .filter((line) => line !== undefined)
+    .join('\n');
+}
+
+/**
+ * 匯出符合 HL7 FHIR R4（LOINC + UCUM）標準之 JSON Bundle，
+ * 可對接醫院電子病歷（EHR）或衛福部 TW Core IG 遠距照護交換架構。
+ */
+export function exportFhirR4Bundle({ elder, medications = [], vitals = [] }) {
+  const patientId = elder.id || 'patient-1';
+  const nowIso = new Date().toISOString();
+
+  const entries = [
+    {
+      fullUrl: `urn:uuid:${patientId}`,
+      resource: {
+        resourceType: 'Patient',
+        id: patientId,
+        name: [{ use: 'official', text: elder.name }],
+        address: [{ text: elder.residence || '' }],
+        extension: [
+          {
+            url: 'http://silvercare.tw/fhir/StructureDefinition/blood-type',
+            valueString: elder.bloodType || '未知',
+          },
+          {
+            url: 'http://silvercare.tw/fhir/StructureDefinition/age-years',
+            valueInteger: Number(elder.age) || 0,
+          },
+        ],
+      },
+    },
+  ];
+
+  // AllergyIntolerance 資源
+  (elder.allergies || []).forEach((allergy, idx) => {
+    entries.push({
+      fullUrl: `urn:uuid:allergy-${idx + 1}`,
+      resource: {
+        resourceType: 'AllergyIntolerance',
+        id: `allergy-${idx + 1}`,
+        clinicalStatus: {
+          coding: [{ system: 'http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical', code: 'active' }],
+        },
+        code: { text: allergy },
+        patient: { reference: `Patient/${patientId}` },
+      },
+    });
+  });
+
+  // MedicationStatement 資源
+  medications.forEach((med) => {
+    entries.push({
+      fullUrl: `urn:uuid:${med.id}`,
+      resource: {
+        resourceType: 'MedicationStatement',
+        id: med.id,
+        status: med.takenToday ? 'completed' : 'active',
+        medicationCodeableConcept: { text: med.name },
+        subject: { reference: `Patient/${patientId}` },
+        dosage: [
+          {
+            text: `${med.slotLabel} ${med.time}｜${med.dosage}`,
+            patientInstruction: med.note || '',
+          },
+        ],
+      },
+    });
+  });
+
+  // Observation 資源（血壓 Panel 85354-9、脈搏 8867-4、血糖 2339-0）
+  vitals.slice(-14).forEach((v, idx) => {
+    const effTime = `${v.date}T${v.time || '08:00'}:00+08:00`;
+    entries.push({
+      fullUrl: `urn:uuid:obs-bp-${idx + 1}`,
+      resource: {
+        resourceType: 'Observation',
+        id: `obs-bp-${idx + 1}`,
+        status: 'final',
+        category: [
+          {
+            coding: [
+              {
+                system: 'http://terminology.hl7.org/CodeSystem/observation-category',
+                code: 'vital-signs',
+                display: 'Vital Signs',
+              },
+            ],
+          },
+        ],
+        code: {
+          coding: [{ system: 'http://loinc.org', code: '85354-9', display: 'Blood pressure panel' }],
+          text: 'Blood Pressure',
+        },
+        subject: { reference: `Patient/${patientId}` },
+        effectiveDateTime: effTime,
+        component: [
+          {
+            code: { coding: [{ system: 'http://loinc.org', code: '8480-6', display: 'Systolic blood pressure' }] },
+            valueQuantity: { value: v.systolic, unit: 'mmHg', system: 'http://unitsofmeasure.org', code: 'mm[Hg]' },
+          },
+          {
+            code: { coding: [{ system: 'http://loinc.org', code: '8462-4', display: 'Diastolic blood pressure' }] },
+            valueQuantity: { value: v.diastolic, unit: 'mmHg', system: 'http://unitsofmeasure.org', code: 'mm[Hg]' },
+          },
+        ],
+      },
+    });
+
+    entries.push({
+      fullUrl: `urn:uuid:obs-hr-${idx + 1}`,
+      resource: {
+        resourceType: 'Observation',
+        id: `obs-hr-${idx + 1}`,
+        status: 'final',
+        code: { coding: [{ system: 'http://loinc.org', code: '8867-4', display: 'Heart rate' }] },
+        subject: { reference: `Patient/${patientId}` },
+        effectiveDateTime: effTime,
+        valueQuantity: { value: v.pulse, unit: 'beats/min', system: 'http://unitsofmeasure.org', code: '/min' },
+      },
+    });
+
+    entries.push({
+      fullUrl: `urn:uuid:obs-gl-${idx + 1}`,
+      resource: {
+        resourceType: 'Observation',
+        id: `obs-gl-${idx + 1}`,
+        status: 'final',
+        code: {
+          coding: [{ system: 'http://loinc.org', code: '2339-0', display: 'Glucose [Mass/volume] in Blood' }],
+          text: `${v.glucoseType}血糖`,
+        },
+        subject: { reference: `Patient/${patientId}` },
+        effectiveDateTime: effTime,
+        valueQuantity: { value: v.glucose, unit: 'mg/dL', system: 'http://unitsofmeasure.org', code: 'mg/dL' },
+      },
+    });
+  });
+
+  const bundle = {
+    resourceType: 'Bundle',
+    type: 'collection',
+    timestamp: nowIso,
+    meta: {
+      profile: ['https://twcore.mohw.gov.tw/ig/twcore/StructureDefinition/Bundle-twcore'],
+    },
+    entry: entries,
+  };
+
+  const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/fhir+json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${elder.name}_FHIR_R4_Bundle_${new Date().toISOString().split('T')[0]}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

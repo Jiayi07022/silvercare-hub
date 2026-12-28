@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { ClipboardList, Copy, Download, Info, Presentation, RotateCcw, Send, Upload, X } from 'lucide-react';
-import { buildFamilyLineSummary } from '../utils/healthHelpers';
+import {
+  buildFamilyLineSummary,
+  buildSbarHandover,
+  exportFhirR4Bundle,
+} from '../utils/healthHelpers';
 
 export default function CareLogView({
   elder,
@@ -82,6 +86,26 @@ export default function CareLogView({
     }
   };
 
+  const handleCopySbar = async () => {
+    const sbar = buildSbarHandover({
+      elder,
+      medications,
+      vitals,
+      logs: careLogs,
+    });
+    try {
+      await navigator.clipboard.writeText(sbar);
+      onNotify('已複製「SBAR 臨床交接單」，可供醫師／護理師／個管師快速交班！');
+    } catch {
+      onNotify('瀏覽器不支援自動複製，請手動選取複製。');
+    }
+  };
+
+  const handleExportFhir = () => {
+    exportFhirR4Bundle({ elder, medications, vitals });
+    onNotify('已匯出符合 HL7 FHIR R4（LOINC / UCUM）標準之完整病例交換檔！');
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* 家屬交接工具列 */}
@@ -92,13 +116,21 @@ export default function CareLogView({
             家屬照護日誌與跨成員交接本
           </h1>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-            <button type="button" className="btn btn-primary" onClick={handleCopySummary}>
+            <button type="button" className="btn btn-primary" onClick={handleCopySbar}>
               <Copy size={18} />
-              一鍵複製 LINE 家庭群組快報
+              複製 SBAR 臨床交接單
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={handleCopySummary}>
+              <Copy size={18} />
+              複製 LINE 家庭快報
+            </button>
+            <button type="button" className="btn btn-secondary" onClick={handleExportFhir}>
+              <Download size={18} />
+              匯出 HL7 FHIR R4
             </button>
             <button type="button" className="btn btn-warm" onClick={() => setShowPresentationModal(true)}>
               <Presentation size={18} />
-              專題架構簡報總覽
+              系統架構與臨床規格
             </button>
             <button type="button" className="btn btn-secondary" onClick={onExportBackupJson}>
               <Download size={18} />
@@ -280,29 +312,29 @@ export default function CareLogView({
                 </thead>
                 <tbody>
                   <tr>
-                    <td>老花、低視力與色覺退化</td>
-                    <td>側拉無障礙設定（4 色、高對比、3 種色盲輔助、14–20px）＋長輩／家屬雙模式分流</td>
-                    <td>CSS Custom Properties + 符號前綴 + PWA 主畫面支援</td>
+                    <td>醫療資料互通與電子病歷整合</td>
+                    <td>支援匯出標準 HL7 FHIR R4 JSON Bundle（Patient / AllergyIntolerance / MedicationStatement / Observation）</td>
+                    <td>LOINC 臨床編碼（85354-9 / 8867-4 / 2339-0）+ UCUM 計量單位 + TW Core Profile</td>
                   </tr>
                   <tr>
-                    <td>長輩不會打字、怕填錯血壓</td>
-                    <td>生理合理範圍攔截彈窗＋語音輸入填血壓＋全站語音關鍵字搜尋＋純文字過濾朗讀</td>
-                    <td>Web Speech API（語音辨識＋語音合成＋過濾符號不唸）</td>
+                    <td>居家遠距照護風險判讀與交班</td>
+                    <td>RPM 臨床風險分級引擎（低／中／高風險）、脈壓差 PP 與平均動脈壓 MAP 計算、SBAR 標準化臨床交接單</td>
+                    <td>臨床決策輔助（CDS）＋服藥／血壓自動同步交接本＋門診列印報表</td>
                   </tr>
                   <tr>
-                    <td>慢性病藥多、隔日誤判已服藥</td>
-                    <td>下拉帶入藥丸外觀／用途、固定 mg/顆、劑量與過敏衝突偵測、每日規定時間自動重置打卡</td>
-                    <td>臨床劑量範圍檢查、過敏頂部驚嘆號提醒、慢箋倒數、藥袋照</td>
+                    <td>用藥安全與隔日誤判防呆</td>
+                    <td>單次劑量範圍驗證、藥物交互作用矩陣、通用過敏原衝突攔截、每日自訂時間自動重置打卡</td>
+                    <td>臨床安全規則引擎、過敏置頂警訊、慢箋 28 天週期追蹤、實體藥袋照片</td>
                   </tr>
                   <tr>
-                    <td>不知道慢性病飲食與藥物禁忌</td>
-                    <td>銀髮慢性病飲食紅綠燈（安心吃／適量吃／服藥禁忌）與一鍵語音朗讀</td>
-                    <td>食物／藥物交互作用標示、關鍵字即時搜尋與分類篩選</td>
+                    <td>高齡低視力與數位落差無障礙</td>
+                    <td>長輩／家屬雙模式分流、側拉無障礙設定（4 色／高對比／3 種色覺輔助／14–20px）、語音辨識與純文字朗讀</td>
+                    <td>WCAG 2.1 AA/AAA、Web Speech API（STT + TTS 符號過濾）、PWA 離線主畫面</td>
                   </tr>
                   <tr>
-                    <td>多位長輩資料混雜與跨成員交接</td>
-                    <td>多長輩獨立分倉（新增／編輯／刪除）＋血壓／服藥自動上傳交接本＋17 縣市即時氣溫穿搭</td>
-                    <td>Open-Meteo 即時氣象 API、SVG 趨勢圖、CSV/JSON 備份與列印</td>
+                    <td>多個案隱私隔離與在地環境整合</td>
+                    <td>多長輩獨立分倉（新增／編輯／刪除）、台灣 17 縣市即時氣溫穿著提醒、CSV/JSON 完整備份</td>
+                    <td>Local-First Privacy 瀏覽器本地儲存、Open-Meteo 即時氣象 API、SVG 趨勢圖</td>
                   </tr>
                 </tbody>
               </table>
