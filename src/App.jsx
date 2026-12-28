@@ -1184,7 +1184,7 @@ export default function App() {
               樂齡守護 SilverCare Hub｜銀髮智慧健康照護平台（RWD 響應式網頁應用）
             </div>
             <div>
-              無障礙設計依據：WCAG 2.1 AA/AAA 視覺對比、4 色主題＋高對比＋3 種色覺輔助、14–20px 四段字級、Web Speech API 雙向語音輔助。
+              無障礙設計依據：WCAG 2.1 AA/AAA 視覺對比、4 色主題＋高對比＋3 種色覺輔助、13–20px 四段字級、Web Speech API 雙向語音輔助。
             </div>
             <div>
               隱私與醫療聲明：照護資料採 Local-First 本地瀏覽器儲存保護個人隱私；本系統之血壓／血糖狀態判讀與藥物衝突提示僅供居家照護輔助，臨床診斷與用藥調整請遵從專科醫師指示。

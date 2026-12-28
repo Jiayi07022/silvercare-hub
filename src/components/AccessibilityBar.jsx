@@ -43,9 +43,9 @@ const CVD_OPTIONS = [
 ];
 
 const FONT_OPTIONS = [
-  { id: 'normal', label: '14px' },
-  { id: 'large', label: '16px' },
-  { id: 'xlarge', label: '18px' },
+  { id: 'normal', label: '13px' },
+  { id: 'large', label: '15px' },
+  { id: 'xlarge', label: '17px' },
   { id: 'xxlarge', label: '20px' },
 ];
 
@@ -387,7 +387,7 @@ export default function AccessibilityBar({
 
               <button type="button" className="btn btn-secondary" onClick={onResetAccessibility}>
                 <RotateCcw size={16} />
-                恢復預設設定（櫻花粉 14px）
+                恢復預設設定（櫻花粉 13px）
               </button>
             </div>
           </aside>
